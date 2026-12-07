@@ -134,6 +134,22 @@ def migrate_db(db: sqlite3.Connection, config: sources.Config) -> None:
     log.info("migrated %d items to SHA-1 keys (%d duplicates merged)", kept, len(rows) - kept)
 
 
+def apply_news_filter(db: sqlite3.Connection, config: sources.Config) -> None:
+    """Drop stored items of keyword-filtered feeds whose titles no longer match
+    news_filter.keywords (so editing the list in feeds.json also cleans old items)."""
+    removed = 0
+    for feed in config.feeds:
+        if not feed.news_filter:
+            continue
+        rows = db.execute("SELECT key, title FROM items WHERE feed_url=?", (feed.url,)).fetchall()
+        drop = [(r["key"],) for r in rows if not sources.matches_any(r["title"], config.news_patterns)]
+        db.executemany("DELETE FROM items WHERE key=?", drop)
+        removed += len(drop)
+    db.commit()
+    if removed:
+        log.info("removed %d stored news-site items that don't match the keyword list", removed)
+
+
 # ------------------------------------------------------------------- ntfy
 def ntfy_push(source: str, title: str, link: str | None, tags=("newspaper",), priority: int = NORMAL) -> bool:
     # JSON publishing keeps non-ASCII titles out of HTTP headers.
@@ -375,7 +391,10 @@ def main() -> int:
     if args.db:
         DB_PATH = args.db
     config = sources.load_config()
-    migrate_db(open_db(), config)
+    db = open_db()
+    migrate_db(db, config)
+    apply_news_filter(db, config)
+    db.close()
 
     poller = Poller(config, use_ntfy=not args.no_ntfy)
     if args.once:
