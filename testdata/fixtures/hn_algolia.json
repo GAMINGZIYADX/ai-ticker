@@ -1,0 +1,723 @@
+{
+ "exhaustive": {
+  "nbHits": true,
+  "typo": true
+ },
+ "exhaustiveNbHits": true,
+ "exhaustiveTypo": true,
+ "hits": [
+  {
+   "created_at_i": 1796678441,
+   "objectID": "50800830",
+   "points": 60,
+   "title": "21-Year-Old Linux Kernel Flaw Enables Firewall Bypass via Crafted IPv6 Packets",
+   "url": "https://orca.security/resources/blog/21-year-old-linux-kernel-flaw-enables-firewall-bypass-via-crafted-ipv6-packets/"
+  },
+  {
+   "created_at_i": 1796677586,
+   "objectID": "50800677",
+   "points": 230,
+   "title": "Unprivileged users can hijack TCP ports on Linux kernels since 4.11",
+   "url": "https://www.openwall.com/lists/oss-security/2026/12/07/3"
+  },
+  {
+   "created_at_i": 1796672994,
+   "objectID": "50799662",
+   "points": 165,
+   "title": "Cohere Transcribe 2: Open-Weight Speech Recognition",
+   "url": "https://cohere.com/blog/transcribe-2"
+  },
+  {
+   "created_at_i": 1796671837,
+   "objectID": "50799396",
+   "points": 81,
+   "title": "Disruption with GitHub Actions",
+   "url": "https://www.githubstatus.com/incidents/53t083fsgv4t"
+  },
+  {
+   "created_at_i": 1796669222,
+   "objectID": "50798847",
+   "points": 107,
+   "title": "NYC Schools Shut Off AI Features in Google Search: 'We Are Taking a Stand'",
+   "url": "https://www.thecityreporter.nyc/2026/12/07/google-classroom-public-schools-mamdani-kamar-samuels-technology/"
+  },
+  {
+   "created_at_i": 1796669169,
+   "objectID": "50798828",
+   "points": 485,
+   "title": "Thank You HN: Six Years of Mathematics"
+  },
+  {
+   "created_at_i": 1796665057,
+   "objectID": "50797974",
+   "points": 72,
+   "title": "Jensen Huang Says Quiet Part Out Loud: In Silicon Valley, Laws Are Optional",
+   "url": "https://www.techpolicy.press/jensen-huang-says-quiet-part-out-loud-in-silicon-valley-laws-are-optional/"
+  },
+  {
+   "created_at_i": 1796665056,
+   "objectID": "50797973",
+   "points": 165,
+   "title": "Ask HN: Is Learning a Waste of Time?"
+  },
+  {
+   "created_at_i": 1796663400,
+   "objectID": "50797630",
+   "points": 68,
+   "title": "This Month in Ladybird \u2013 November 2026",
+   "url": "https://ladybird.org/newsletter/2026-11-30/"
+  },
+  {
+   "created_at_i": 1796663107,
+   "objectID": "50797568",
+   "points": 86,
+   "title": "Berkshire Hathaway Busted for Gas Price Manipulation the Day Warren Buffett Died",
+   "url": "https://www.thebignewsletter.com/p/warren-buffett-was-caught-manipulating"
+  },
+  {
+   "created_at_i": 1796662854,
+   "objectID": "50797510",
+   "points": 357,
+   "title": "They are vibecoding in the field",
+   "url": "https://fig.blue/posts/they-are-vibecoding-in-the-field/"
+  },
+  {
+   "created_at_i": 1796662466,
+   "objectID": "50797440",
+   "points": 160,
+   "title": "GitHub needs collective moderation primitives",
+   "url": "https://blog.yossarian.net/2026/12/07/github-needs-collective-moderation-primitives"
+  },
+  {
+   "created_at_i": 1796661874,
+   "objectID": "50797321",
+   "points": 219,
+   "title": "Small acts of kindness matter more than you think (2023)",
+   "url": "https://www.vox.com/even-better/23670005/small-acts-kindness-matter-liking-gap"
+  },
+  {
+   "created_at_i": 1796661315,
+   "objectID": "50797207",
+   "points": 210,
+   "title": "Little Snitch 7 is available",
+   "url": "https://www.obdev.at/products/littlesnitch/index.html"
+  },
+  {
+   "created_at_i": 1796660814,
+   "objectID": "50797112",
+   "points": 140,
+   "title": "Exit Signs: A Deep Dive into the Backhaul Infrastructure of Residential Proxies",
+   "url": "https://arxiv.org/abs/2612.07426"
+  },
+  {
+   "created_at_i": 1796657946,
+   "objectID": "50796504",
+   "points": 67,
+   "title": "Ask HN: Is AI \"Skill\" Irrelevant?"
+  },
+  {
+   "created_at_i": 1796657400,
+   "objectID": "50796407",
+   "points": 154,
+   "title": "Bento: Take Software Apart",
+   "url": "https://takeitapart.app/"
+  },
+  {
+   "created_at_i": 1796656813,
+   "objectID": "50796264",
+   "points": 64,
+   "title": "NamiOS: Declarative, Opinionated and Polished Linux",
+   "url": "https://namios.dev/namios"
+  },
+  {
+   "created_at_i": 1796656781,
+   "objectID": "50796259",
+   "points": 154,
+   "title": "Lawmakers Probe Data Security at ID Verification Firms",
+   "url": "https://krebsonsecurity.com/2026/12/lawmakers-probe-data-security-at-id-verification-firms/"
+  },
+  {
+   "created_at_i": 1796653935,
+   "objectID": "50795676",
+   "points": 680,
+   "title": "Materia-UI: A Final Fantasy VII UI component library",
+   "url": "https://www.materia-ui.com/"
+  },
+  {
+   "created_at_i": 1796652415,
+   "objectID": "50795410",
+   "points": 496,
+   "title": "Ask HN: Were you notified by DoorDash about its 274M-account data breach?"
+  },
+  {
+   "created_at_i": 1796650635,
+   "objectID": "50795092",
+   "points": 148,
+   "title": "The Flattening of Culture Enters the A.I. Era",
+   "url": "https://www.newyorker.com/culture/infinite-scroll/the-flattening-of-culture-enters-the-ai-era"
+  },
+  {
+   "created_at_i": 1796648520,
+   "objectID": "50794739",
+   "points": 296,
+   "title": "P-256, Workhorse Elliptic Curve, Dies at 29",
+   "url": "https://www.int08h.com/post/p-256-obituary/"
+  },
+  {
+   "created_at_i": 1796647621,
+   "objectID": "50794603",
+   "points": 117,
+   "title": "I Found an RCE on www.google.com",
+   "url": "https://simonkoeck.com/writeups/google-formbox-django-template-rce"
+  },
+  {
+   "created_at_i": 1796645883,
+   "objectID": "50794338",
+   "points": 170,
+   "title": "Tesla, SpaceX Call Off Merger Talks",
+   "url": "https://www.wsj.com/livecoverage/stock-market-today-dow-sp-500-nasdaq-12-07-2026/card/tesla-spacex-call-off-merger-talks-ZLBQIjMhclrcAMynQJPV"
+  },
+  {
+   "created_at_i": 1796645530,
+   "objectID": "50794287",
+   "points": 289,
+   "title": "Tesla and SpaceX end talks over merger",
+   "url": "https://www.ft.com/content/28e30186-b30d-43b6-bb07-c03611ba39b2"
+  },
+  {
+   "created_at_i": 1796644401,
+   "objectID": "50794140",
+   "points": 145,
+   "title": "The smooth 4D Poincar\u00e9 conjecture is false",
+   "url": "https://kim-em.github.io/blog/2026-12-5-the-smooth-4d-poincar-conjecture-is-apparently-false/"
+  },
+  {
+   "created_at_i": 1796643317,
+   "objectID": "50793983",
+   "points": 503,
+   "title": "Critical Vulnerability Chain in TeamViewer Clients",
+   "url": "https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/"
+  },
+  {
+   "created_at_i": 1796640380,
+   "objectID": "50793627",
+   "points": 473,
+   "title": "No Internet, No Problem: LoRa for an Off-Grid Alpine Hut",
+   "url": "https://www.jakobmaier.at/posts/off-grid-lora-in-the-alps/"
+  },
+  {
+   "created_at_i": 1796638531,
+   "objectID": "50793412",
+   "points": 48,
+   "title": "Stolen HashiCorp release keys put Terraform and Vault users at risk",
+   "url": "https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk"
+  },
+  {
+   "created_at_i": 1796634387,
+   "objectID": "50792971",
+   "points": 290,
+   "title": "Android 17 running in a browser tab on Linux compiled to WebAssembly (unkernel)",
+   "url": "https://wasmdroid.dev/"
+  },
+  {
+   "created_at_i": 1796634376,
+   "objectID": "50792969",
+   "points": 128,
+   "title": "Show HN: Low-Poly Version of Helsinki",
+   "url": "https://helsinki.catjam.fi/"
+  },
+  {
+   "created_at_i": 1796633026,
+   "objectID": "50792816",
+   "points": 445,
+   "title": "So all software is free as in money now?",
+   "url": "https://matduggan.com/so-all-software-is-free-as-in-money-now/"
+  },
+  {
+   "created_at_i": 1796632113,
+   "objectID": "50792703",
+   "points": 106,
+   "title": "Maxwell made DeepSeek-v4.1-Flash on B200s faster than comparable GB300s",
+   "url": "https://www.doubleai.com/research/gb300-speed-on-b200-hardware"
+  },
+  {
+   "created_at_i": 1796627283,
+   "objectID": "50792109",
+   "points": 233,
+   "title": "What AI math is like: a look into the sub-n-log-n multiplication algorithm",
+   "url": "https://vitalik.eth.limo/general/2026/12/07/what_ai_math_is_like_a_look_into_the_sub-n-log-n_multiplication_algorithm.html"
+  },
+  {
+   "created_at_i": 1796620048,
+   "objectID": "50791344",
+   "points": 62,
+   "title": "Hisense smart TVs fingerprint what you watch every 2.7 seconds",
+   "url": "https://www.tomshardware.com/service-providers/tv-providers/researcher-exposes-how-hisense-smart-tvs-fingerprint-what-you-watch-every-2-7-seconds-from-ps5-games-to-google-tv-even-with-personalized-ads-disabled-units-send-72-bit-audio-codes-and-permanent-device-ids-to-nexxen"
+  },
+  {
+   "created_at_i": 1796615838,
+   "objectID": "50790856",
+   "points": 129,
+   "title": "A dispute over a startup CEO\u2019s $4.6M loan leads to wrongful-termination lawsuit",
+   "url": "https://www.inc.com/moses-jeanfrancois/robotics-startup-loaned-ceo-4-million-dollars-co-founder-questioned-it-got-fired/91447246"
+  },
+  {
+   "created_at_i": 1796614888,
+   "objectID": "50790743",
+   "points": 684,
+   "title": "Pelican Ride \u2013 a 3D ASCII pelican on a bicycle, rendered in a single <pre>",
+   "url": "https://chetaslua.github.io/pelican-ride/"
+  },
+  {
+   "created_at_i": 1796614633,
+   "objectID": "50790707",
+   "points": 59,
+   "title": "There's no reason for software to be slow anymore",
+   "url": "https://danluu.com/no-slow/"
+  },
+  {
+   "created_at_i": 1796614312,
+   "objectID": "50790663",
+   "points": 313,
+   "title": "FreeCAD 26.3 released, moving to three releases a year",
+   "url": "https://github.com/FreeCAD/FreeCAD/releases/tag/26.3"
+  },
+  {
+   "created_at_i": 1796613571,
+   "objectID": "50790598",
+   "points": 233,
+   "title": "I spent $715 trying to claim the Pangram bounty using the LessWrong corpus",
+   "url": "https://www.lesswrong.com/posts/JgPRrqnRHqENDmTCy/i-spent-usd715-trying-to-claim-the-pangram-bounty-using-the"
+  },
+  {
+   "created_at_i": 1796613045,
+   "objectID": "50790538",
+   "points": 148,
+   "title": "Sovereign Agents: The Pathway to Irreversible Loss of Control",
+   "url": "https://www.cnas.org/publications/reports/sovereign-agents"
+  },
+  {
+   "created_at_i": 1796612383,
+   "objectID": "50790478",
+   "points": 41,
+   "title": "Enough with the Implausible 'Alice Huang Might Not Be a Spy' Spin",
+   "url": "https://www.nationalreview.com/corner/enough-with-the-implausible-alice-huang-might-not-be-a-spy-spin"
+  },
+  {
+   "created_at_i": 1796609026,
+   "objectID": "50790124",
+   "points": 40,
+   "title": "The Proof in the Code",
+   "url": "https://www.quantabooks.org/books/the-proof-in-the-code/"
+  },
+  {
+   "created_at_i": 1796608738,
+   "objectID": "50790089",
+   "points": 484,
+   "title": "Anonymous Lean proof of resolution of singularities",
+   "url": "https://www.math.ias.edu/~bhatt/resolutions/index.html"
+  },
+  {
+   "created_at_i": 1796601757,
+   "objectID": "50789257",
+   "points": 129,
+   "title": "Data centers in space don't work",
+   "url": "https://postquantum.com/quantum-computing/quantum-ai-data-centers-space/"
+  },
+  {
+   "created_at_i": 1796600732,
+   "objectID": "50789142",
+   "points": 253,
+   "title": "\"ARR\" Stands for \"Fraud\"",
+   "url": "https://maddo.xxx/thoughts/arr-stands-for-fraud.html"
+  },
+  {
+   "created_at_i": 1796598366,
+   "objectID": "50788870",
+   "points": 97,
+   "title": "French chateau owner takes Google to court over fake reviews",
+   "url": "https://www.connexionfrance.com/news/french-chateau-owner-takes-google-to-court-over-fake-reviews/823140"
+  },
+  {
+   "created_at_i": 1796597991,
+   "objectID": "50788834",
+   "points": 98,
+   "title": "A Wave of Data Leaks in Japan Comes from a Single Marketing Tool",
+   "url": "https://unseen-japan.com/karte-data-leak-japan-banks/"
+  },
+  {
+   "created_at_i": 1796597589,
+   "objectID": "50788769",
+   "points": 570,
+   "title": "Claude now burns your own tokens preparing bug reports for Anthropic",
+   "url": "https://twitter.com/game00dev/status/2129709935953076495"
+  },
+  {
+   "created_at_i": 1796596365,
+   "objectID": "50788570",
+   "points": 304,
+   "title": "Opus 5.5 quietly changed business instructions in 42.8% of enterprise prompts",
+   "url": "https://twitter.com/rohanpaul_ai/status/2128994665320079536"
+  },
+  {
+   "created_at_i": 1796593010,
+   "objectID": "50788058",
+   "points": 164,
+   "title": "Show HN: German Enigma Machine Walkthrough",
+   "url": "https://raemond.com/enigma/"
+  },
+  {
+   "created_at_i": 1796593000,
+   "objectID": "50788056",
+   "points": 59,
+   "title": "Lisp machines refuse to stay consigned to the parentheses of history",
+   "url": "https://www.theregister.com/os-platforms/2026/12/06/lisp-machines-refuse-to-stay-consigned-to-the-parentheses-of-history/5314377"
+  },
+  {
+   "created_at_i": 1796592816,
+   "objectID": "50788025",
+   "points": 239,
+   "title": "Open source firmware for MediaTek MT7601U USB WiFi cards",
+   "url": "https://github.com/matu6968/open-mt7601u-fw"
+  },
+  {
+   "created_at_i": 1796592580,
+   "objectID": "50787980",
+   "points": 46,
+   "title": "Mainline Linux 7.1 on the $29 Cubie A7Z \u2013 Dual 4-Lane ISP and Open NPU",
+   "url": "http://allthingsembedded.blogspot.com/2026/12/cubie-a7z-v2-boot-up-on-mainline-linux.html"
+  },
+  {
+   "created_at_i": 1796592382,
+   "objectID": "50787943",
+   "points": 254,
+   "title": "Build a 100% Local Family Medical Companion on Mac with Google MedGemma 2",
+   "url": "https://ashutoshai.com/showcase/guides/local-family-medical-companion"
+  },
+  {
+   "created_at_i": 1796590771,
+   "objectID": "50787683",
+   "points": 103,
+   "title": "StudyBolt \u2013 Every AI study tool combined into one platform",
+   "url": "https://studybolt.ai/"
+  },
+  {
+   "created_at_i": 1796590095,
+   "objectID": "50787563",
+   "points": 286,
+   "title": "Trump Waived the Pollution Rules at a Texas Plant. It's Spewing Carcinogens",
+   "url": "https://www.nytimes.com/2026/12/06/climate/port-neches-chemical-trump-waiver-tests.html"
+  },
+  {
+   "created_at_i": 1796588953,
+   "objectID": "50787397",
+   "points": 471,
+   "title": "NSA weighing restrictions on AI-powered cryptography work",
+   "url": "https://www.reuters.com/world/us-nsa-weighing-restrictions-ai-powered-cryptography-work-2026-12-06/"
+  },
+  {
+   "created_at_i": 1796588496,
+   "objectID": "50787332",
+   "points": 737,
+   "title": "Lutnick Meddled in Nvidia Probes So Much That His Deputies Went to FBI",
+   "url": "https://newrepublic.com/post/218584/lutnick-intefered-nvidia-probes-deputies-fbi"
+  },
+  {
+   "created_at_i": 1796588182,
+   "objectID": "50787271",
+   "points": 86,
+   "title": "John Scalzi \u2013 Five Years a Church Owner",
+   "url": "https://whatever.scalzi.com/2026/12/06/five-years-a-church-owner/"
+  },
+  {
+   "created_at_i": 1796587337,
+   "objectID": "50787125",
+   "points": 116,
+   "title": "Learnings from running an LLM honeypot network",
+   "url": "https://vectoral.com/blog/llm-honeypot-network"
+  },
+  {
+   "created_at_i": 1796586602,
+   "objectID": "50787024",
+   "points": 103,
+   "title": "The Last Human Release of SQLite",
+   "url": "https://hackernoon.com/the-last-human-release-of-sqlite"
+  },
+  {
+   "created_at_i": 1796584618,
+   "objectID": "50786706",
+   "points": 51,
+   "title": "US stock exchanges begin 23/5 trading, moving closer to continuous equity market",
+   "url": "https://www.cnbc.com/2026/12/06/nasdaq-nyse-arca-23-5-trading.html"
+  },
+  {
+   "created_at_i": 1796582313,
+   "objectID": "50786310",
+   "points": 56,
+   "title": "Robotic dog designed to scare off bears",
+   "url": "https://japannews.yomiuri.co.jp/science-nature/technology/20261018-354306/"
+  },
+  {
+   "created_at_i": 1796579044,
+   "objectID": "50785772",
+   "points": 292,
+   "title": "How fast can you break an elliptic curve?",
+   "url": "https://ecdlp.live/"
+  },
+  {
+   "created_at_i": 1796576915,
+   "objectID": "50785466",
+   "points": 99,
+   "title": "Mid-conversation system instructions in the Gemini API",
+   "url": "https://blog.google/innovation-and-ai/technology/developers-tools/gemini-api-mid-conversation-updates/"
+  },
+  {
+   "created_at_i": 1796576861,
+   "objectID": "50785446",
+   "points": 52,
+   "title": "US stock market 23/5 trading begins tonight",
+   "url": "https://www.theguardian.com/business/2026/dec/06/wall-street-23-hour-trading-begins"
+  },
+  {
+   "created_at_i": 1796576816,
+   "objectID": "50785433",
+   "points": 46,
+   "title": "US home prices: record highs in dollars, but not after inflation",
+   "url": "https://datascienceplus.com/inflation-adjusted-home-prices-in-r-record-highs-in-dollars-but-how-once-you-take-out-inflation/"
+  },
+  {
+   "created_at_i": 1796575111,
+   "objectID": "50785178",
+   "points": 149,
+   "title": "Using Kindle Paperwhite first gen (5th gen) in 2026",
+   "url": "https://issei.space/blog/kindle-paperwhite-5th-gen-2026/"
+  },
+  {
+   "created_at_i": 1796574919,
+   "objectID": "50785139",
+   "points": 80,
+   "title": "Mirage: VLM and OCR and Detection and Segment and Decide in 22 MB",
+   "url": "https://cactuscompute.com/blog/mirage"
+  },
+  {
+   "created_at_i": 1796574752,
+   "objectID": "50785118",
+   "points": 163,
+   "title": "Project Gutenberg stuck offline after vandal turns book pages into link farm",
+   "url": "https://www.theregister.com/security/2026/12/04/project-gutenberg-stuck-offline-after-vandal-turns-book-pages-into-smut-link-farm/5314326"
+  },
+  {
+   "created_at_i": 1796574037,
+   "objectID": "50785014",
+   "points": 614,
+   "title": "Cracking the cryptogram in a Z\u00fcrich law firm's window",
+   "url": "https://www.dogatekin.com/blog/zurich-cryptogram/"
+  },
+  {
+   "created_at_i": 1796573081,
+   "objectID": "50784883",
+   "points": 969,
+   "title": "Making open-source models reliable research assistants for mathematicians",
+   "url": "https://hy.tencent.ai/research/hymath?langVersion=en"
+  },
+  {
+   "created_at_i": 1796568383,
+   "objectID": "50784182",
+   "points": 358,
+   "title": "OpenAI's CFO reveals \"$3B ad run rate\" was annualized off one day",
+   "url": "https://twitter.com/ns123abc/status/2128911006709457268"
+  },
+  {
+   "created_at_i": 1796567334,
+   "objectID": "50784058",
+   "points": 326,
+   "title": "Mt. Gox still hasn't finished paying creditors, 12 years on",
+   "url": "https://blog.everstrike.io/mt-gox-repayment-timeline/"
+  },
+  {
+   "created_at_i": 1796566470,
+   "objectID": "50783963",
+   "points": 41,
+   "title": "You can now trade stocks around the clock, 5 days a week. Not many are happy",
+   "url": "https://www.npr.org/2026/12/06/nx-s1-6064919/why-23-5-could-redefine-stock-trading-as-we-know-it"
+  },
+  {
+   "created_at_i": 1796564171,
+   "objectID": "50783703",
+   "points": 1082,
+   "title": "LLM UI smells and how to avoid them",
+   "url": "https://gist.github.com/birep/bb865b2799d3f86d55fde62d7911afbb"
+  },
+  {
+   "created_at_i": 1796561840,
+   "objectID": "50783448",
+   "points": 74,
+   "title": "An Antikythera Field Trip",
+   "url": "https://analogue.press/p/an-antikythera-field-trip"
+  },
+  {
+   "created_at_i": 1796561715,
+   "objectID": "50783437",
+   "points": 64,
+   "title": "A Better UTF-8 Automaton",
+   "url": "https://orlp.net/blog/utf8-dfa/"
+  },
+  {
+   "created_at_i": 1796560370,
+   "objectID": "50783316",
+   "points": 624,
+   "title": "Local models are good enough now",
+   "url": "https://www.potluria.com/blog/local-models-are-good-enough-now"
+  },
+  {
+   "created_at_i": 1796543627,
+   "objectID": "50781892",
+   "points": 417,
+   "title": "Intel confirms hyper-threading flaw across multiple CPU generations",
+   "url": "https://www.techpowerup.com/355512/intel-confirms-hyper-threading-flaw-across-multiple-cpu-generations-no-fix-planned"
+  },
+  {
+   "created_at_i": 1796539754,
+   "objectID": "50781605",
+   "points": 209,
+   "title": "Minisign 2 Is Here",
+   "url": "https://00f.net/2026/12/04/minisign2/"
+  },
+  {
+   "created_at_i": 1796537568,
+   "objectID": "50781441",
+   "points": 48,
+   "title": "WordPress Plugin WP Rocket CVE-2026-125812: Exploits in the Wild, Dissected",
+   "url": "https://noc.org/articles/wp-rocket-vulnerability-exploit-cve-2026-125812"
+  },
+  {
+   "created_at_i": 1796535438,
+   "objectID": "50781297",
+   "points": 428,
+   "title": "OpenSSH adds support for composite ML-DSA 87 / ECDSA p384",
+   "url": "https://github.com/openssh/openssh-portable/commit/fc6f265302adcbf88c5b4273e9cc9f4e5f81ab94"
+  },
+  {
+   "created_at_i": 1796531919,
+   "objectID": "50781026",
+   "points": 71,
+   "title": "New York court bars Kalshi from offering sports bets to users under 21",
+   "url": "https://www.reuters.com/legal/government/new-york-ag-says-court-bars-kalshi-offering-sports-bets-user-under-21-2026-12-02/"
+  },
+  {
+   "created_at_i": 1796529836,
+   "objectID": "50780836",
+   "points": 426,
+   "title": "MAI Transcribe 2.5: The new frontier of speech recognition",
+   "url": "https://microsoft.ai/news/mai-transcribe-2-5/"
+  },
+  {
+   "created_at_i": 1796529508,
+   "objectID": "50780803",
+   "points": 53,
+   "title": "Time to Replace the Managers with AI?",
+   "url": "https://openexecutive.ai"
+  },
+  {
+   "created_at_i": 1796526079,
+   "objectID": "50780464",
+   "points": 48,
+   "title": "Practical Quantum Safe Bitcoin",
+   "url": "https://github.com/EspressoSystems/PQSB"
+  },
+  {
+   "created_at_i": 1796524200,
+   "objectID": "50780294",
+   "points": 112,
+   "title": "Plato's Key-a rotation and a global scale let an LLM use other's representations",
+   "url": "https://hazyresearch.stanford.edu/blog/2026-11-25-platos-key"
+  },
+  {
+   "created_at_i": 1796524171,
+   "objectID": "50780292",
+   "points": 66,
+   "title": "NSF \u2013 Accelerated Bachelor's to PhD (AccelPhD)",
+   "url": "https://www.nsf.gov/funding/opportunities/accelphd-accelerated-bachelors-phd"
+  },
+  {
+   "created_at_i": 1796523252,
+   "objectID": "50780204",
+   "points": 355,
+   "title": "Gaia unveils two-billion-star map of our galaxy and beyond",
+   "url": "https://www.esa.int/articles/about-us/directorates/science/gaia/gaia-unveils-two-billion-star-map-of-our-galaxy-and-beyond"
+  },
+  {
+   "created_at_i": 1796522592,
+   "objectID": "50780145",
+   "points": 257,
+   "title": "Open Music Theory",
+   "url": "https://viva.pressbooks.pub/openmusictheory/"
+  },
+  {
+   "created_at_i": 1796518553,
+   "objectID": "50779738",
+   "points": 56,
+   "title": "OpenRouter has GPT-4 and GPT-3.5 endpoints but they go to GPT-4.1 mini/4o",
+   "url": "https://bsky.app/profile/emollick.bsky.social/post/3n3wtotp3ps2d"
+  },
+  {
+   "created_at_i": 1796517465,
+   "objectID": "50779630",
+   "points": 189,
+   "title": "Linux 7.3 on a stock 4 MB Macintosh Plus",
+   "url": "https://github.com/ActionRetro/nugget-linux"
+  },
+  {
+   "created_at_i": 1796515588,
+   "objectID": "50779419",
+   "points": 691,
+   "title": "The bitter lesson for agent memory",
+   "url": "https://hatchery.build/blog/the-bitter-lesson-for-agent-memory"
+  },
+  {
+   "created_at_i": 1796515587,
+   "objectID": "50779417",
+   "points": 134,
+   "title": "Claude Coke: Would Al agents buy cocaine from the dark web?",
+   "url": "https://ghollbeck.github.io/claude-coke-blog/"
+  },
+  {
+   "created_at_i": 1796513340,
+   "objectID": "50779126",
+   "points": 63,
+   "title": "Secret Elliptic Curveballs",
+   "url": "https://www.netmeister.org/blog/curveballs.html"
+  },
+  {
+   "created_at_i": 1796512383,
+   "objectID": "50778976",
+   "points": 329,
+   "title": "I gave Claude a $100 drone and some instructions",
+   "url": "https://oleksgorpynich.com/blog/claude-drone"
+  }
+ ],
+ "hitsPerPage": 1000,
+ "nbHits": 99,
+ "nbPages": 1,
+ "page": 0,
+ "params": "tags=story&numericFilters=points%3E%3D40%2Ccreated_at_i%3E1796511242&hitsPerPage=1000&attributesToRetrieve=title%2Curl%2Cpoints%2Ccreated_at_i&attributesToHighlight=none&advancedSyntax=true&analyticsTags=backend",
+ "processingTimeMS": 5,
+ "processingTimingsMS": {
+  "_request": {
+   "roundTrip": 30
+  },
+  "fetch": {
+   "query": 1
+  },
+  "getIdx": {
+   "load": {
+    "gens": 2,
+    "total": 3
+   },
+   "total": 3
+  },
+  "total": 5
+ },
+ "query": "",
+ "serverTimeMS": 6
+}

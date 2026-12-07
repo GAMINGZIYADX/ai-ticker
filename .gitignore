@@ -17,8 +17,9 @@ build/
 dist/
 *.spec.bak
 
-# Android / Gradle
+# Android / Gradle / Kotlin
 .gradle/
+.kotlin/
 local.properties
 *.apk
 *.aab

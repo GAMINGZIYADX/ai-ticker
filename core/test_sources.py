@@ -1,73 +1,77 @@
-"""Offline tests for the keyword rules and dedupe keys (no network).
+"""Offline tests for keyword rules, dedupe keys and parsers (no network).
 
     .venv\\Scripts\\python -m unittest discover -s core -t . -v     (from the repo root)
 
-The Android port must pass the same cases.
+Expected values come from testdata/vectors.json (see core/make_testdata.py); the
+Android unit tests check the Kotlin port against the same file.
 """
 
+import json
 import unittest
 
-from core import sources
+from core import make_testdata, sources
+
+VECTORS = json.loads((make_testdata.TESTDATA / "vectors.json").read_text(encoding="utf-8"))
 
 
-class KeywordRules(unittest.TestCase):
+class SharedVectors(unittest.TestCase):
+    """The Python implementation still produces what vectors.json records."""
+
     @classmethod
     def setUpClass(cls):
-        cls.config = sources.load_config()
+        cls.config = make_testdata.test_config()
 
-    def test_news_filter(self):
-        cases = {
-            "Trump said the deal is off": False,        # 'AI' must not match inside 'said'
-            "OpenAI ships a thing": False,              # ...or inside 'OpenAI'
-            "AI-powered search arrives": True,
-            "New open models from Mistral": True,       # plural
-            "Rust 2.0 released": True,
-            "Iron rust in old pipes": False,            # 'Rust' is case-sensitive
-            "TSMC chips shortage": True,                # lowercase keyword: any case, plural
-            "Chipmaker earnings": False,                # whole words only
-            "Major Azure outage hits Europe": True,
-            "Data breaches up 20%": True,               # 'es' plural
-            "NVIDIA earnings beat": True,
-            "Qwen4 tops the leaderboard": True,         # glued version number
-            "Kindle gets new fonts": False,
-        }
-        for title, expected in cases.items():
-            with self.subTest(title=title):
-                self.assertEqual(sources.matches_any(title, self.config.news_patterns), expected)
-
-    def test_hn_company_tags(self):
-        cases = {
-            "Claude 5 is out": "Anthropic",
-            "Qwen4 runs on a phone": "Qwen",
-            "Show HN: my GPT4o wrapper": "OpenAI",
-            "metaprogramming in Rust": None,            # 'Meta' is case-sensitive
-            "Thank You HN: Six Years of Mathematics": None,
-        }
-        for title, expected in cases.items():
-            with self.subTest(title=title):
-                self.assertEqual(self.config.tag_company(title), expected)
-
-
-class DedupeKey(unittest.TestCase):
-    def test_canonical_url(self):
-        self.assertEqual(
-            sources.canonical_url("HTTPS://Example.COM/a/b/?utm_source=x&ref=hn&id=3#top"),
-            "https://example.com/a/b?id=3",
-        )
-
-    def test_same_article_same_id(self):
-        self.assertEqual(
-            sources.item_id("https://example.com/a/b?id=3"),
-            sources.item_id("https://EXAMPLE.com/a/b/?id=3&utm_medium=rss#x"),
-        )
-
-    def test_known_sha1(self):
-        # Fixed value so the Kotlin port can check it produces the same id.
-        self.assertEqual(sources.item_id("https://example.com/a/b?id=3"), "72b24e6fac431d11fd1261c11b2cb8d9d17f4f2a")
+    def test_canonical_url_and_id(self):
+        for case in VECTORS["canonical_url"]:
+            with self.subTest(url=case["url"]):
+                self.assertEqual(sources.canonical_url(case["url"]), case["canonical"])
+                self.assertEqual(sources.item_id(case["url"]), case["id"])
 
     def test_guid_fallback(self):
-        self.assertEqual(sources.item_id("", "tag:abc"), sources.item_id(None, "tag:abc"))
-        self.assertNotEqual(sources.item_id("", "tag:abc"), sources.item_id("", "tag:xyz"))
+        for case in VECTORS["guid_ids"]:
+            self.assertEqual(sources.item_id(case["link"], case["guid"], case["title"]), case["id"])
+
+    def test_news_filter(self):
+        for case in VECTORS["news_filter"]:
+            with self.subTest(title=case["title"]):
+                self.assertEqual(sources.matches_any(case["title"], self.config.news_patterns), case["match"])
+
+    def test_hn_tags(self):
+        for case in VECTORS["hn_tags"]:
+            with self.subTest(title=case["title"]):
+                self.assertEqual(self.config.tag_company(case["title"]), case["company"])
+
+    def test_hf_variants(self):
+        for case in VECTORS["hf_variant"]:
+            self.assertEqual(bool(sources.HF_VARIANT.search(case["name"])), case["variant"], case["name"])
+
+    def test_fixtures_parse_the_same(self):
+        self.assertEqual(make_testdata.build()["fixtures"], VECTORS["fixtures"])
+
+
+class KnownValues(unittest.TestCase):
+    """Hand-checked anchors, so a wrong regeneration of vectors.json is noticed."""
+
+    def test_known_sha1(self):
+        self.assertEqual(sources.item_id("https://example.com/a/b?id=3"), "72b24e6fac431d11fd1261c11b2cb8d9d17f4f2a")
+
+    def test_canonical_url(self):
+        self.assertEqual(sources.canonical_url("HTTPS://Example.COM/a/b/?utm_source=x&ref=hn&id=3#top"),
+                         "https://example.com/a/b?id=3")
+
+    def test_word_rules(self):
+        config = make_testdata.test_config()
+        self.assertFalse(sources.matches_any("Trump said the deal is off", config.news_patterns))
+        self.assertTrue(sources.matches_any("Qwen4 tops the leaderboard", config.news_patterns))
+        self.assertEqual(config.tag_company("Claude 5 is out"), "Anthropic")
+
+
+class LiveConfig(unittest.TestCase):
+    def test_feeds_json_loads(self):
+        config = sources.load_config()
+        self.assertGreater(len(config.feeds), 10)
+        for feed in config.feeds:
+            self.assertIn(feed.company, config.companies)
 
 
 if __name__ == "__main__":

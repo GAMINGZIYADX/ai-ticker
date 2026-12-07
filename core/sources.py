@@ -207,80 +207,101 @@ class Fetcher:
         if r.status_code == 304:
             return []
         r.raise_for_status()
-        parsed = feedparser.parse(r.content)
-        if not parsed.version:
-            raise ValueError("response is not RSS/Atom")
+        entries = parse_feed(r.content, feed.company)
         self._validators[feed.url] = (r.headers.get("ETag"), r.headers.get("Last-Modified"))
-        out = []
-        for e in parsed.entries:
-            title = _clean(e.get("title", ""))
-            if not title:
-                continue
-            out.append(Entry(
-                title=title,
-                link=e.get("link") or "",
-                guid=e.get("id"),
-                published=_struct_to_dt(e.get("published_parsed") or e.get("updated_parsed")),
-                company=feed.company,
-            ))
-        return out
+        return entries
 
     def _hf_models(self, feed: Feed) -> list[Entry]:
-        org = urlsplit(feed.url).path.strip("/")
-        r = requests.get(
-            "https://huggingface.co/api/models",
-            params={"author": org, "sort": "createdAt", "direction": -1, "limit": 20},
-            headers=HTTP_HEADERS,
-            timeout=TIMEOUT,
-        )
+        r = requests.get("https://huggingface.co/api/models", params=hf_params(feed.url),
+                         headers=HTTP_HEADERS, timeout=TIMEOUT)
         r.raise_for_status()
-        out = []
-        for m in r.json():
-            repo, created = m.get("id", ""), m.get("createdAt", "")
-            name = repo.split("/", 1)[-1]
-            if not name or HF_VARIANT.search(name):
-                continue
-            out.append(Entry(
-                title=f"New model: {name}",
-                link=f"https://huggingface.co/{repo}",
-                guid=repo,
-                published=datetime.fromisoformat(created.replace("Z", "+00:00")) if created else None,
-                company=feed.company,
-            ))
-        return out
+        return parse_hf_models(r.json(), feed.company)
 
     def _hn(self, feed: Feed) -> list[Entry]:
-        hn = self.config.hn
-        min_points = int(hn.get("min_points", 150))
-        kw_points = int(hn.get("keyword_min_points", min_points))
-        tag = hn.get("tag_by_keywords", True)
-        since = int(time.time()) - int(hn.get("lookback_hours", 48)) * 3600
-        r = requests.get(
-            HN_SEARCH_URL,
-            params={
-                "tags": "story",
-                "numericFilters": f"points>={min(min_points, kw_points)},created_at_i>{since}",
-                "hitsPerPage": 1000,
-            },
-            headers=HTTP_HEADERS,
-            timeout=TIMEOUT,
-        )
+        r = requests.get(HN_SEARCH_URL, params=hn_params(self.config.hn, int(time.time())),
+                         headers=HTTP_HEADERS, timeout=TIMEOUT)
         r.raise_for_status()
-        out = []
-        for h in r.json().get("hits", []):
-            title = _clean(h.get("title", ""))
-            if not title:
-                continue
-            points = h.get("points") or 0
-            company = self.config.tag_company(title) if tag else None
-            if points < min_points and not (company and points >= kw_points):
-                continue
-            created = h.get("created_at_i")
-            out.append(Entry(
-                title=title,
-                link=h.get("url") or f"{HN_ITEM_URL}{h['objectID']}",
-                guid=f"hn:{h['objectID']}",
-                published=datetime.fromtimestamp(created, timezone.utc) if created else None,
-                company=company or "HN",
-            ))
-        return out
+        return parse_hn(r.json(), self.config)
+
+
+# -------------------------------------------------------------- parsing (pure)
+# Kept separate from the HTTP calls so saved responses can be replayed in tests
+# (testdata/fixtures, shared with the Android port).
+
+def parse_feed(content: bytes, company: str) -> list[Entry]:
+    parsed = feedparser.parse(content)
+    if not parsed.version:
+        raise ValueError("response is not RSS/Atom")
+    out = []
+    for e in parsed.entries:
+        title = _clean(e.get("title", ""))
+        if not title:
+            continue
+        out.append(Entry(
+            title=title,
+            link=e.get("link") or "",
+            guid=e.get("id"),
+            published=_struct_to_dt(e.get("published_parsed") or e.get("updated_parsed")),
+            company=company,
+        ))
+    return out
+
+
+def hf_params(feed_url: str) -> dict:
+    org = urlsplit(feed_url).path.strip("/")
+    return {"author": org, "sort": "createdAt", "direction": -1, "limit": 20}
+
+
+def parse_hf_models(models: list, company: str) -> list[Entry]:
+    out = []
+    for m in models:
+        repo, created = m.get("id", ""), m.get("createdAt", "")
+        name = repo.split("/", 1)[-1]
+        if not name or HF_VARIANT.search(name):
+            continue
+        out.append(Entry(
+            title=f"New model: {name}",
+            link=f"https://huggingface.co/{repo}",
+            guid=repo,
+            published=datetime.fromisoformat(created.replace("Z", "+00:00")) if created else None,
+            company=company,
+        ))
+    return out
+
+
+def hn_params(hn: dict, now: int) -> dict:
+    min_points = int(hn.get("min_points", 150))
+    kw_points = int(hn.get("keyword_min_points", min_points))
+    since = now - int(hn.get("lookback_hours", 48)) * 3600
+    return {
+        "tags": "story",
+        "numericFilters": f"points>={min(min_points, kw_points)},created_at_i>{since}",
+        "hitsPerPage": 1000,
+        "attributesToRetrieve": "title,url,points,created_at_i",   # ~5x smaller response
+        "attributesToHighlight": "none",
+    }
+
+
+def parse_hn(data: dict, config: Config) -> list[Entry]:
+    hn = config.hn
+    min_points = int(hn.get("min_points", 150))
+    kw_points = int(hn.get("keyword_min_points", min_points))
+    tag = hn.get("tag_by_keywords", True)
+    out = []
+    for h in data.get("hits", []):
+        title = _clean(h.get("title", ""))
+        if not title:
+            continue
+        points = h.get("points") or 0
+        company = config.tag_company(title) if tag else None
+        if points < min_points and not (company and points >= kw_points):
+            continue
+        created = h.get("created_at_i")
+        out.append(Entry(
+            title=title,
+            link=h.get("url") or f"{HN_ITEM_URL}{h['objectID']}",
+            guid=f"hn:{h['objectID']}",
+            published=datetime.fromtimestamp(created, timezone.utc) if created else None,
+            company=company or "HN",
+        ))
+    return out
