@@ -1,0 +1,12 @@
+* text=auto
+# Shell scripts must keep LF (the Android gradlew wrapper breaks with CRLF)
+gradlew text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+# Binary assets
+*.ttf binary
+*.otf binary
+*.png binary
+*.ico binary
+*.jar binary

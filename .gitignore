@@ -1,0 +1,40 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Data + logs (never commit the news database)
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+core/logs/
+*.log
+
+# Packaging (PyInstaller)
+build/
+dist/
+*.spec.bak
+
+# Android / Gradle
+.gradle/
+local.properties
+*.apk
+*.aab
+.idea/
+*.iml
+.cxx/
+.externalNativeBuild/
+captures/
+android/app/build/
+android/build/
+android/app/src/main/assets/feeds.json
+
+# Arduino build output
+firmware/**/build/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
