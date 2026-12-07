@@ -9,6 +9,7 @@ Usage (from the repo root):
     .venv\Scripts\python core\ticker.py --once       poll feeds once (seed/push), then exit
 
 The Arduino side is firmware/news_ticker/news_ticker.ino. The database is core/news.db.
+Feeds, companies and keyword rules come from feeds.json at the repo root (see core/sources.py).
 """
 
 import argparse
@@ -20,64 +21,15 @@ import time
 import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import parse_qsl, quote_plus, urlencode, urlsplit, urlunsplit
 
-import feedparser
 import requests
 import serial
 import serial.tools.list_ports
 
+import sources
+
 # ----------------------------------------------------------------- config
-HN_MIN_POINTS = 150      # HN front-page stories with at least this many points
-HN_LABS_MIN_POINTS = 40  # HN stories about the smaller labs below, from this many points
-HN_LABS_QUERY = "Qwen OR DeepSeek OR Kimi OR GLM OR MiniMax OR Mistral OR Gemma OR Llama"
-
-# Phone notification level per feed (ntfy priority):
-NORMAL = 3      # regular notification
-QUIET = 2       # shows in the notification list, no sound/vibration
-LCD_ONLY = None # never pushed, only shown on the LCD
-
-# (LCD label, feed URL, notification level). "hf:<org>" = new models that org
-# publishes on Hugging Face (quantized/converted variants are skipped).
-FEEDS = [
-    # big AI / tech companies
-    ("GOOGLE", "https://blog.google/technology/ai/rss/", NORMAL),
-    ("DEEPMIND", "https://deepmind.google/blog/rss.xml", NORMAL),
-    ("MICROSOFT", "https://blogs.microsoft.com/feed/", NORMAL),
-    ("OPENAI", "https://openai.com/news/rss.xml", NORMAL),
-    # Anthropic publishes no official RSS; this is a community-maintained mirror.
-    ("ANTHROPIC", "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_news.xml", NORMAL),
-    ("META", "https://about.fb.com/feed/", NORMAL),
-    ("META", "https://engineering.fb.com/feed/", NORMAL),
-    ("NVIDIA", "https://blogs.nvidia.com/feed/", NORMAL),
-    # smaller AI labs and open-model releases
-    ("MISTRAL", "https://mistral.ai/rss.xml", NORMAL),
-    ("HUGGINGFACE", "https://huggingface.co/blog/feed.xml", NORMAL),
-    ("OLLAMA", "https://ollama.com/blog/rss.xml", NORMAL),
-    ("QWEN", "hf:Qwen", NORMAL),
-    ("DEEPSEEK", "hf:deepseek-ai", NORMAL),
-    ("KIMI", "hf:moonshotai", NORMAL),
-    ("GLM", "hf:zai-org", NORMAL),
-    ("MINIMAX", "hf:MiniMaxAI", NORMAL),
-    ("MISTRAL", "hf:mistralai", NORMAL),
-    ("LLAMA", "hf:meta-llama", NORMAL),
-    # community, breaking news and big tech headlines
-    ("HN", f"https://hnrss.org/frontpage?points={HN_MIN_POINTS}", NORMAL),
-    ("HN", f"https://hnrss.org/newest?points={HN_LABS_MIN_POINTS}&q={quote_plus(HN_LABS_QUERY)}", NORMAL),
-    ("TECHMEME", "https://www.techmeme.com/feed.xml", NORMAL),                         # ~15/day
-    ("VERGE", "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", NORMAL),
-    ("SIMONW", "https://simonwillison.net/atom/everything/", QUIET),                  # ~3/day
-    ("TECHCRUNCH", "https://techcrunch.com/category/artificial-intelligence/feed/", QUIET),  # ~7/day
-    ("BLEEPING", "https://www.bleepingcomputer.com/feed/", QUIET),                    # security, ~10/day
-    ("REGISTER", "https://www.theregister.com/headlines.atom", LCD_ONLY),             # ~25/day
-]
-FEED_LEVEL = {url: level for _, url, level in FEEDS}
-
-# Hugging Face repos that are just re-packagings of a model already announced.
-HF_VARIANT = re.compile(
-    r"(?i)[-_.](fp8|fp4|nvfp4|mxfp8|mxfp4|bf16|fp16|int4|int8|gguf|awq|gptq|mlx|bnb|onnx"
-    r"|w4a16|w8a8|4bit|8bit|hf|original)(?![a-z0-9])|-base$"
-)
+NORMAL = sources.NOTIFY_LEVELS["normal"]  # default ntfy priority
 
 NTFY_URL = "https://ntfy.sh/"
 NTFY_TOPIC = "ai-news-xxxxxxxx"
@@ -88,8 +40,8 @@ BAUD = 9600
 ROTATE_RECENT = 15         # when nothing is new, the LCD cycles the latest N headlines
 MAX_LCD_CHARS = 150        # must match MAX_MSG in the sketch
 
-DB_PATH = Path(__file__).with_name("news.db")
-HTTP_HEADERS = {"User-Agent": "news-ticker/0.1"}
+DB_PATH = Path(__file__).with_name("news.db")   # overridable with --db
+HTTP_HEADERS = sources.HTTP_HEADERS
 
 log = logging.getLogger("ticker")
 
@@ -116,46 +68,70 @@ def clip(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[: limit - 3].rstrip() + "..."
 
 
-def normalize_link(url: str) -> str:
-    """Stable dedupe key: lowercase host, no fragment, no tracking params, no trailing slash."""
-    parts = urlsplit(url.strip())
-    query = urlencode([(k, v) for k, v in parse_qsl(parts.query) if not k.lower().startswith("utm_")])
-    path = parts.path.rstrip("/") or "/"
-    return urlunsplit((parts.scheme.lower(), parts.netloc.lower(), path, query, ""))
-
-
-def entry_time(entry) -> str:
-    t = entry.get("published_parsed") or entry.get("updated_parsed")
-    dt = datetime(*t[:6], tzinfo=timezone.utc) if t else datetime.now(timezone.utc)
-    return dt.isoformat()
-
-
 def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
 # --------------------------------------------------------------- database
+ITEMS_DDL = """CREATE TABLE IF NOT EXISTS {table} (
+    key TEXT PRIMARY KEY,                  -- sources.item_id(): SHA-1 of the canonical URL
+    source TEXT NOT NULL,                  -- company name from feeds.json (or "HN")
+    feed_url TEXT NOT NULL,
+    title TEXT NOT NULL,
+    link TEXT,
+    published TEXT NOT NULL,
+    seen_at TEXT NOT NULL,
+    pushed INTEGER NOT NULL DEFAULT 0,     -- 0 pending, 1 pushed/seeded, 2 skipped, 3 never notify
+    displayed INTEGER NOT NULL DEFAULT 0   -- 0 pending, 1 shown (or seeded)
+)"""
+
+
 def open_db() -> sqlite3.Connection:
     db = sqlite3.connect(DB_PATH, timeout=30)
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA journal_mode=WAL")
-    db.execute(
-        """CREATE TABLE IF NOT EXISTS items (
-               key TEXT PRIMARY KEY,
-               source TEXT NOT NULL,
-               feed_url TEXT NOT NULL,
-               title TEXT NOT NULL,
-               link TEXT,
-               published TEXT NOT NULL,
-               seen_at TEXT NOT NULL,
-               pushed INTEGER NOT NULL DEFAULT 0,     -- 0 pending, 1 pushed/seeded, 2 skipped, 3 LCD-only
-               displayed INTEGER NOT NULL DEFAULT 0   -- 0 pending, 1 shown (or seeded)
-           )"""
-    )
+    db.execute(ITEMS_DDL.format(table="items"))
     db.execute("CREATE INDEX IF NOT EXISTS idx_items_feed ON items(feed_url)")
     db.execute("CREATE INDEX IF NOT EXISTS idx_items_pub ON items(published)")
     db.commit()
     return db
+
+
+def migrate_db(db: sqlite3.Connection, config: sources.Config) -> None:
+    """One-time upgrade of a database written before feeds.json existed:
+    'LABEL|link' keys -> SHA-1 keys, 'hf:<org>' feed URLs -> https://huggingface.co/<org>,
+    upper-case labels -> company names. Rows that now share a key collapse into the oldest."""
+    if not db.execute("SELECT 1 FROM items WHERE key LIKE '%|%' LIMIT 1").fetchone():
+        return
+    company_by_url = {f.url: f.company for f in config.feeds}
+    rows = db.execute("SELECT * FROM items ORDER BY seen_at").fetchall()
+    kept = 0
+    db.execute("BEGIN")
+    try:
+        db.execute("DROP TABLE IF EXISTS items_new")
+        db.execute(ITEMS_DDL.format(table="items_new"))
+        for r in rows:
+            guid = r["key"].split("|", 1)[1] if "|" in r["key"] else r["key"]
+            feed_url = r["feed_url"]
+            if feed_url.startswith("hf:"):
+                feed_url = "https://huggingface.co/" + feed_url[3:]
+            company = company_by_url.get(feed_url, r["source"])
+            cur = db.execute(
+                "INSERT OR IGNORE INTO items_new(key, source, feed_url, title, link, published, seen_at, pushed, displayed)"
+                " VALUES (?,?,?,?,?,?,?,?,?)",
+                (sources.item_id(r["link"], guid, r["title"]), company, feed_url, r["title"], r["link"],
+                 r["published"], r["seen_at"], r["pushed"], r["displayed"]),
+            )
+            kept += cur.rowcount
+        db.execute("DROP TABLE items")
+        db.execute("ALTER TABLE items_new RENAME TO items")
+        db.execute("CREATE INDEX IF NOT EXISTS idx_items_feed ON items(feed_url)")
+        db.execute("CREATE INDEX IF NOT EXISTS idx_items_pub ON items(published)")
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    log.info("migrated %d items to SHA-1 keys (%d duplicates merged)", kept, len(rows) - kept)
 
 
 # ------------------------------------------------------------------- ntfy
@@ -175,87 +151,43 @@ def ntfy_push(source: str, title: str, link: str | None, tags=("newspaper",), pr
 
 # ----------------------------------------------------------------- poller
 class Poller:
-    def __init__(self, use_ntfy: bool = True):
+    def __init__(self, config: sources.Config, use_ntfy: bool = True):
+        self.config = config
         self.use_ntfy = use_ntfy
-        self.etags: dict[str, tuple[str | None, str | None]] = {}
-
-    @staticmethod
-    def fetch_hf_models(org: str) -> list[dict]:
-        """Newest model repos of a Hugging Face org, shaped like feed entries."""
-        r = requests.get(
-            "https://huggingface.co/api/models",
-            params={"author": org, "sort": "createdAt", "direction": -1, "limit": 20},
-            headers=HTTP_HEADERS,
-            timeout=30,
-        )
-        r.raise_for_status()
-        entries = []
-        for m in r.json():
-            repo, created = m.get("id", ""), m.get("createdAt", "")
-            name = repo.split("/", 1)[-1]
-            if not name or HF_VARIANT.search(name):
-                continue
-            entries.append({
-                "title": f"New model: {name}",
-                "link": f"https://huggingface.co/{repo}",
-                "id": repo,
-                "published_parsed": time.strptime(created[:19], "%Y-%m-%dT%H:%M:%S") if created else None,
-            })
-        return entries
-
-    def fetch(self, url: str):
-        if url.startswith("hf:"):
-            return self.fetch_hf_models(url[3:])
-        headers = dict(HTTP_HEADERS)
-        etag, modified = self.etags.get(url, (None, None))
-        if etag:
-            headers["If-None-Match"] = etag
-        if modified:
-            headers["If-Modified-Since"] = modified
-        r = requests.get(url, headers=headers, timeout=30)
-        if r.status_code == 304:
-            return []
-        r.raise_for_status()
-        self.etags[url] = (r.headers.get("ETag"), r.headers.get("Last-Modified"))
-        return feedparser.parse(r.content).entries
+        self.fetcher = sources.Fetcher(config)
 
     def poll_once(self, db: sqlite3.Connection) -> None:
-        new_items = []
-        for source, url, level in FEEDS:
+        new_items = 0
+        for feed in self.config.feeds:
             try:
-                entries = self.fetch(url)
+                entries = self.fetcher.fetch(feed)
             except Exception as e:
-                log.warning("%s: fetch failed (%s)", source, e)
+                log.warning("%s: fetch failed for %s (%s)", feed.company, feed.url, e)
                 continue
             if not entries:
                 continue
 
             # First time this feed is seen: record everything silently, push nothing.
-            seeding = db.execute("SELECT 1 FROM items WHERE feed_url=? LIMIT 1", (url,)).fetchone() is None
+            seeding = db.execute("SELECT 1 FROM items WHERE feed_url=? LIMIT 1", (feed.url,)).fetchone() is None
             added = 0
             for e in entries:
-                # Keep the original text (curly quotes etc.) for ntfy; Display.show() converts for the LCD.
-                title = re.sub(r"\s+", " ", e.get("title", "")).strip()
-                link = e.get("link") or ""
-                if not title:
-                    continue
-                key = f"{source}|{normalize_link(link) if link else e.get('id') or title}"
-                pushed = 1 if seeding else (3 if level is LCD_ONLY else 0)
+                # Titles keep their original text (curly quotes etc.) for ntfy; Display.show() converts for the LCD.
+                pushed = 1 if seeding else (3 if feed.notify is None else 0)
                 displayed = 1 if seeding else 0
+                published = (e.published or datetime.now(timezone.utc)).isoformat()
                 cur = db.execute(
                     "INSERT OR IGNORE INTO items(key, source, feed_url, title, link, published, seen_at, pushed, displayed)"
                     " VALUES (?,?,?,?,?,?,?,?,?)",
-                    (key, source, url, title, link, entry_time(e), now_iso(), pushed, displayed),
+                    (e.id, e.company, feed.url, e.title, e.link, published, now_iso(), pushed, displayed),
                 )
                 if cur.rowcount:
                     added += 1
-                    if not seeding and pushed == 0:
-                        new_items.append((key, source, title, link))
+                    new_items += 0 if seeding else 1
             db.commit()
             if seeding:
-                log.info("%s: seeded %d existing items (no notifications)", source, added)
+                log.info("%s: seeded %d existing items from %s (no notifications)", feed.company, added, feed.url)
             elif added:
-                log.info("%s: %d new", source, added)
+                log.info("%s: %d new", feed.company, added)
 
         if new_items and self.use_ntfy:
             self.push(db)
@@ -266,8 +198,8 @@ class Poller:
         ).fetchall()
         to_send, overflow = pending[:MAX_PUSH_PER_POLL], pending[MAX_PUSH_PER_POLL:]
         for row in to_send:
-            level = FEED_LEVEL.get(row["feed_url"], NORMAL)
-            if level is LCD_ONLY:  # feed was switched to LCD-only after this item arrived
+            level = self.config.level_for(row["feed_url"])
+            if level is None:  # feed was switched to notify "none" after this item arrived
                 db.execute("UPDATE items SET pushed=3 WHERE key=?", (row["key"],))
                 db.commit()
                 continue
@@ -359,7 +291,7 @@ class Display:
 
 
 def lcd_text(source: str, title: str, new: bool) -> str:
-    return f"{'*' if new else ''}{source}: {title}"
+    return f"{'*' if new else ''}{source.upper()}: {title}"
 
 
 def run_display(display: Display, stop: threading.Event) -> None:
@@ -431,6 +363,7 @@ def main() -> int:
     ap.add_argument("--no-serial", action="store_true", help="don't use the Arduino")
     ap.add_argument("--no-ntfy", action="store_true", help="don't push to ntfy")
     ap.add_argument("--port", default=SERIAL_PORT, help="serial port, e.g. COM3 (default: auto-detect)")
+    ap.add_argument("--db", type=Path, default=None, help="database file (default: core/news.db)")
     args = ap.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)-7s %(message)s", datefmt="%H:%M:%S")
@@ -438,7 +371,13 @@ def main() -> int:
     if args.test:
         return run_test(not args.no_serial, args.port)
 
-    poller = Poller(use_ntfy=not args.no_ntfy)
+    global DB_PATH
+    if args.db:
+        DB_PATH = args.db
+    config = sources.load_config()
+    migrate_db(open_db(), config)
+
+    poller = Poller(config, use_ntfy=not args.no_ntfy)
     if args.once:
         poller.poll_once(open_db())
         return 0
