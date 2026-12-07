@@ -19,7 +19,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 import feedparser
 import requests
 
-CONFIG_PATH = Path(__file__).resolve().parent.parent / "feeds.json"
+CONFIG_PATH = Path(__file__).resolve().parent.parent / "feeds.json"   # repo root
 HTTP_HEADERS = {"User-Agent": "ai-ticker/0.2"}
 TIMEOUT = 30
 
@@ -33,6 +33,16 @@ HF_VARIANT = re.compile(
     r"(?i)[-_.](fp8|fp4|nvfp4|mxfp8|mxfp4|bf16|fp16|int4|int8|gguf|awq|gptq|mlx|bnb|onnx"
     r"|w4a16|w8a8|4bit|8bit|hf|original)(?![a-z0-9])|-base$"
 )
+
+
+# ------------------------------------------------------------------- timestamps
+def iso_utc(dt: datetime) -> str:
+    """Storage format for all timestamps: UTC, second precision, 'Z' suffix (sorts as text)."""
+    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def parse_iso(text: str) -> datetime:
+    return datetime.fromisoformat(text.replace("Z", "+00:00")).astimezone(timezone.utc)
 
 
 # ------------------------------------------------------------------ dedupe key
@@ -87,6 +97,7 @@ class Feed:
     notify: int | None   # ntfy priority, None = never notify
     news_filter: bool = False
     official: bool = True
+    name: str = ""       # source label shown next to headlines (defaults to the URL's host)
 
 
 @dataclass
@@ -130,11 +141,13 @@ def load_config(path: Path = CONFIG_PATH) -> Config:
             notify=NOTIFY_LEVELS[f.get("notify", "normal")],
             news_filter=f.get("filter") == "news_keywords",
             official=f.get("official", True),
+            name=f.get("name") or urlsplit(f["url"]).netloc.removeprefix("www."),
         ))
 
     hn = raw.get("hackernews", {})
     if hn.get("enabled", False):
-        feeds.append(Feed("HN", HN_SEARCH_URL, "hn_algolia", NOTIFY_LEVELS[hn.get("notify", "normal")]))
+        feeds.append(Feed("HN", HN_SEARCH_URL, "hn_algolia", NOTIFY_LEVELS[hn.get("notify", "normal")],
+                          name=hn.get("name", "Hacker News")))
 
     news_words = [w for group in raw.get("news_filter", {}).get("keywords", {}).values() for w in group]
     company_patterns = [(c.name, compile_keywords(c.keywords)) for c in companies.values() if c.keywords]

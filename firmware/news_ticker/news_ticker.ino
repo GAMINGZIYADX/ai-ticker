@@ -3,8 +3,10 @@
 // Serial protocol, 9600 baud, '\n'-terminated lines:
 //   PC -> Uno   "M<text>"  set the message to show (max 150 chars)
 //               "P"        ping
+//               "S<page_ms>,<page_per_char_ms>,<end_pause_ms>,<countdown_from>,<countdown_step_ms>"
+//                          timing (the PC sends it from config.json on connect)
 //   Uno -> PC   "READY"    sent once at boot
-//               "OK"       after each M command, "PONG" after P
+//               "OK"       after each M/S command, "PONG" after P
 //               "DONE"     after a message's last page + pause + "Next in 3-2-1"
 //
 // The message is word-wrapped across both rows and shown one 2-line "page" at
@@ -22,17 +24,16 @@ hd44780_I2Cexp lcd(0x27);
 
 const uint8_t MAX_MSG = 150;
 
-// ---- Tuning: tweak, then re-upload ----
-// A page stays up for PAGE_BASE_MS + PAGE_PER_CHAR_MS per character on it,
-// Currently a flat 3.5 s per page; set PAGE_PER_CHAR_MS > 0 to give
-// fuller pages more time than short ones.
-const unsigned long PAGE_BASE_MS = 3500;
-const unsigned long PAGE_PER_CHAR_MS = 0;
-// After the last page: hold it for END_PAUSE_MS, then count down
-// "Next in 3", "2", "1" (COUNTDOWN_STEP_MS each) before the next headline.
-const unsigned long END_PAUSE_MS = 2000;
-const uint8_t COUNTDOWN_FROM = 3;        // single digit, 1-9
-const unsigned long COUNTDOWN_STEP_MS = 1000;
+// ---- Timing ----
+// Defaults used until the PC sends "S..." (values from %APPDATA%\AITicker\config.json).
+// A page stays up for pageBaseMs + pagePerCharMs per character on it.
+// After the last page: hold it for endPauseMs, then count down
+// "Next in 3", "2", "1" (countdownStepMs each) before the next headline.
+unsigned long pageBaseMs = 3500;
+unsigned long pagePerCharMs = 0;
+unsigned long endPauseMs = 2000;
+uint8_t countdownFrom = 3;               // single digit, 1-9
+unsigned long countdownStepMs = 1000;
 
 char rx[MAX_MSG + 2];
 uint8_t rxLen = 0;
@@ -93,7 +94,7 @@ void showPage(uint8_t start) {
   drawRow(1, msg + l2, len2);
 
   pageEnd = l2 + len2;
-  enterPhase(PAGES, PAGE_BASE_MS + PAGE_PER_CHAR_MS * (len1 + len2));
+  enterPhase(PAGES, pageBaseMs + pagePerCharMs * (len1 + len2));
 }
 
 // "   Next in N", row 1 blank. Only the digit changes between steps.
@@ -120,6 +121,23 @@ void handleLine() {
     Serial.println(F("OK"));
   } else if (cmd == 'P') {
     Serial.println(F("PONG"));
+  } else if (cmd == 'S') {
+    // "S3500,0,2000,3,1000"; a malformed line leaves the timing unchanged
+    unsigned long v[5];
+    char *p = (char *)arg;
+    for (uint8_t i = 0; i < 5; i++) {
+      char *end;
+      v[i] = strtoul(p, &end, 10);
+      if (end == p) return;  // missing number: no OK, PC keeps going
+      p = (*end == ',') ? end + 1 : end;
+    }
+    if (v[3] < 1 || v[3] > 9) return;
+    pageBaseMs = v[0];
+    pagePerCharMs = v[1];
+    endPauseMs = v[2];
+    countdownFrom = (uint8_t)v[3];
+    countdownStepMs = v[4];
+    Serial.println(F("OK"));
   }
 }
 
@@ -143,18 +161,18 @@ void updatePages() {
     case PAGES: {
       uint8_t next = skipSpaces(pageEnd);
       if (next < msgLen) showPage(next);
-      else enterPhase(PAUSE, END_PAUSE_MS);  // last page stays up a bit longer
+      else enterPhase(PAUSE, endPauseMs);  // last page stays up a bit longer
       break;
     }
     case PAUSE:
-      count = COUNTDOWN_FROM;
+      count = countdownFrom;
       drawCountdown(count);
-      enterPhase(COUNTDOWN, COUNTDOWN_STEP_MS);
+      enterPhase(COUNTDOWN, countdownStepMs);
       break;
     case COUNTDOWN:
       if (--count > 0) {
         drawCountdown(count);
-        enterPhase(COUNTDOWN, COUNTDOWN_STEP_MS);
+        enterPhase(COUNTDOWN, countdownStepMs);
       } else {
         Serial.println(F("DONE"));  // PC answers with the next headline
         enterPhase(WAITING, WAIT_FALLBACK_MS);

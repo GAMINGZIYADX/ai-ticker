@@ -1,13 +1,13 @@
 """Offline tests for the keyword rules and dedupe keys (no network).
 
-    .venv\\Scripts\\python -m unittest discover -s core -v
+    .venv\\Scripts\\python -m unittest discover -s core -t . -v     (from the repo root)
 
 The Android port must pass the same cases.
 """
 
 import unittest
 
-import sources
+from core import sources
 
 
 class KeywordRules(unittest.TestCase):

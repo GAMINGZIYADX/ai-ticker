@@ -1,7 +1,7 @@
 """Fetch every source in feeds.json and report whether it is alive and fresh.
 
-    .venv\\Scripts\\python core\\verify_feeds.py           check all feeds
-    .venv\\Scripts\\python core\\verify_feeds.py --titles  also print the newest titles
+    .venv\\Scripts\\python -m core.verify_feeds           check all feeds (run from the repo root)
+    .venv\\Scripts\\python -m core.verify_feeds --titles  also print the newest titles
 
 Exit code 1 if any feed is DEAD (error, not RSS/Atom, or no items).
 """
@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 
 import requests
 
-import sources
+from core import sources
 
 STALE_DAYS = 60
 HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
@@ -27,7 +27,7 @@ def check(fetcher: sources.Fetcher, feed: sources.Feed):
     started = time.monotonic()
     try:
         # fetch without the keyword filter to report how much the filter keeps
-        unfiltered = sources.Feed(feed.company, feed.url, feed.type, feed.notify, False, feed.official)
+        unfiltered = sources.Feed(feed.company, feed.url, feed.type, feed.notify, False, feed.official, feed.name)
         entries = fetcher.fetch(unfiltered)
         kept = [e for e in entries if sources.matches_any(e.title, fetcher.config.news_patterns)] if feed.news_filter else entries
         return feed, entries, kept, None, time.monotonic() - started
