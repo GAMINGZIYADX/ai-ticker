@@ -9,11 +9,15 @@ import time
 from concurrent.futures import ThreadPoolExecutor, wait
 from pathlib import Path
 
-from . import lcd, notify, settings as settings_mod, sources, store
+from . import instance, lcd, notify, settings as settings_mod, sources, store
 
 log = logging.getLogger("ticker.engine")
 
 LEGACY_DB = settings_mod.REPO_ROOT / "core" / "news.db"   # where Phases 0-1 kept the database
+
+
+class AlreadyRunning(RuntimeError):
+    pass
 
 
 class Engine:
@@ -28,15 +32,23 @@ class Engine:
         self.stop_event = threading.Event()
         self.lcd_slot = lcd.MessageSlot()
         self._threads: list[threading.Thread] = []
+        self.lcd_worker: lcd.LcdWorker | None = None
         self._first_poll = True
+        self._lock = instance.InstanceLock(settings_mod.APP_DIR / "ticker.lock")
+        self.poll_requested = threading.Event()
         store.init_db(self.db_path, config, legacy_path=LEGACY_DB if db_path is None else None)
+
+    def is_muted(self, company: str) -> bool:
+        return company in (self.s.get("muted_companies") or [])
 
     # ------------------------------------------------------------ lifecycle
     def start(self) -> None:
+        if not self._lock.acquire():
+            raise AlreadyRunning("AI Ticker is already running (close the other window or terminal first)")
         self._threads = [threading.Thread(target=self._poll_loop, name="poller", daemon=True)]
         if self.use_lcd:
-            worker = lcd.LcdWorker(self.s.lcd, self.db_path, self.stop_event, self.lcd_slot)
-            self._threads.append(threading.Thread(target=worker.run, name="lcd", daemon=True))
+            self.lcd_worker = lcd.LcdWorker(self.s.lcd, self.db_path, self.stop_event, self.lcd_slot, self.is_muted)
+            self._threads.append(threading.Thread(target=self.lcd_worker.run, name="lcd", daemon=True))
         for t in self._threads:
             t.start()
         log.info("started: %d sources, every %s min, database %s, ntfy %s, LCD %s",
@@ -45,8 +57,14 @@ class Engine:
 
     def stop(self, timeout: float = 5) -> None:
         self.stop_event.set()
+        self.poll_requested.set()
         for t in self._threads:
             t.join(timeout)
+        self._lock.release()
+
+    def request_poll(self) -> None:
+        """Poll now instead of waiting for the next interval."""
+        self.poll_requested.set()
 
     def _poll_loop(self) -> None:
         db = store.connect(self.db_path)
@@ -56,7 +74,8 @@ class Engine:
                     self.poll_once(db)
                 except Exception:
                     log.exception("poll cycle failed")
-                self.stop_event.wait(float(self.s.poll_minutes) * 60)
+                self.poll_requested.wait(float(self.s.poll_minutes) * 60)
+                self.poll_requested.clear()
         finally:
             db.close()
 
@@ -132,7 +151,11 @@ class Engine:
         silent = [r["id"] for r in pending if self.config.level_for(r["feed_url"]) is None]
         if silent:  # feed was switched to notify "none" after these arrived
             store.set_notified(db, silent, 3)
-        pending = [r for r in pending if r["id"] not in set(silent)]
+        muted = [r["id"] for r in pending if self.is_muted(r["company"])]
+        if muted:
+            store.set_notified(db, muted, 2)
+        skip = set(silent) | set(muted)
+        pending = [r for r in pending if r["id"] not in skip]
         if not pending:
             return
 

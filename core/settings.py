@@ -30,11 +30,16 @@ DEFAULTS: dict = {
         "ntfy": "Phone push via ntfy.sh. Will default to off once the Android app handles notifications.",
         "lcd": "port empty = auto-detect the Uno (CH340). Page/countdown timings are sent to the Uno when it connects.",
         "catchup": "After startup, if at least min_items arrived while the PC was off, the LCD shows lcd_text once, then the newest lcd_max_items of them.",
+        "muted_companies": "Companies hidden from the widget and the LCD and never pushed (right-click the widget > Mute company).",
+        "feeds_path": "Empty = feeds.json from the repo (or the copy bundled in AI Ticker.exe).",
+        "desktop": "Widget size/colors/fonts, page_hold_seconds per headline page, cycle_items = how many recent headlines it cycles. position is saved when you drag it.",
     },
     "poll_minutes": 5,
     "retain_days": 60,
     "db_path": "",
     "log_dir": "",
+    "feeds_path": "",
+    "muted_companies": [],
     "fetch": {
         "workers": 8,
         "timeout_seconds": 20,
@@ -66,18 +71,45 @@ DEFAULTS: dict = {
         "lcd_text": "{n} new while off",
         "ntfy_summary": True,
     },
+    "desktop": {
+        "start_with_windows": True,
+        "width": 560,
+        "height": 76,
+        "corner_radius": 12,
+        "background": "#1B3BFF",
+        "text_color": "#EEF2FF",
+        "dim_color": "#AFC0FF",
+        "flash_color": "#5C7BFF",
+        "line1_px": 22,
+        "line2_px": 30,
+        "page_hold_seconds": 4,
+        "cycle_items": 15,
+        "flash_ms": 1200,
+        "snap_px": 24,
+        "opacity": 1.0,
+        "history_items": 200,
+        "refresh_seconds": 3,
+        "visible": True,
+        "position": {"x": None, "y": None, "screen": ""},
+    },
 }
 
 
 class Section(dict):
-    """dict with attribute access: settings.lcd.page_ms"""
+    """dict with attribute access: settings.lcd.page_ms. Nested sections are shared
+    objects, so settings.desktop["opacity"] = 0.9 changes the real settings."""
+
+    def __init__(self, data=(), **kw):
+        super().__init__(data, **kw)
+        for key, value in self.items():
+            if isinstance(value, dict) and not isinstance(value, Section):
+                self[key] = Section(value)
 
     def __getattr__(self, name):
         try:
-            value = self[name]
+            return self[name]
         except KeyError as e:
             raise AttributeError(name) from e
-        return Section(value) if isinstance(value, dict) else value
 
 
 def _merge(defaults: dict, user: dict) -> dict:
@@ -109,6 +141,22 @@ def load(path: Path | None = None) -> Section:
         path.write_text(json.dumps(merged, indent=2) + "\n", encoding="utf-8")
         log.info("wrote settings to %s", path)
     return Section(merged)
+
+
+def save(s: Section, path: Path | None = None) -> None:
+    """Write the settings back (used by the desktop app when you change something)."""
+    path = Path(path) if path else CONFIG_FILE
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(dict(s), indent=2) + "\n", encoding="utf-8")
+    tmp.replace(path)
+
+
+def feeds_path(s: Section) -> Path:
+    if s.feeds_path:
+        return Path(s.feeds_path)
+    if FROZEN:
+        return Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent)) / "feeds.json"
+    return REPO_ROOT / "feeds.json"
 
 
 def db_path(s: Section) -> Path:

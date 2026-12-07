@@ -269,6 +269,42 @@ def mark_lcd_shown(db: sqlite3.Connection, item_id: str) -> None:
     db.commit()
 
 
+def _not_muted(muted) -> tuple[str, list]:
+    muted = list(muted or [])
+    if not muted:
+        return "", []
+    return f" AND company NOT IN ({','.join('?' * len(muted))})", muted
+
+
+def latest(db: sqlite3.Connection, limit: int, muted=()) -> list[sqlite3.Row]:
+    """Newest headlines for the widget / history (muted companies left out)."""
+    where, args = _not_muted(muted)
+    return db.execute(
+        "SELECT id, company, title, url, source, published_at, fetched_at, seen FROM items"
+        f" WHERE 1=1{where} ORDER BY published_at DESC LIMIT ?",
+        (*args, limit),
+    ).fetchall()
+
+
+def unread_count(db: sqlite3.Connection, muted=()) -> int:
+    where, args = _not_muted(muted)
+    return db.execute(f"SELECT COUNT(*) FROM items WHERE seen=0{where}", args).fetchone()[0]
+
+
+def mark_seen(db: sqlite3.Connection, item_id: str) -> None:
+    db.execute("UPDATE items SET seen=1 WHERE id=?", (item_id,))
+    db.commit()
+
+
+def mark_all_seen(db: sqlite3.Connection) -> None:
+    db.execute("UPDATE items SET seen=1 WHERE seen=0")
+    db.commit()
+
+
+def companies_present(db: sqlite3.Connection) -> list[str]:
+    return [r[0] for r in db.execute("SELECT company FROM items GROUP BY company ORDER BY COUNT(*) DESC")]
+
+
 def recent(db: sqlite3.Connection, limit: int) -> list[sqlite3.Row]:
     return db.execute(
         "SELECT id, company, title, url, source, published_at, seen FROM items ORDER BY published_at DESC LIMIT ?",

@@ -150,12 +150,15 @@ class LcdWorker:
     """Keeps the Uno fed with headlines. The Uno is optional: when it is missing
     or unplugged, this keeps retrying quietly and never stops the app."""
 
-    def __init__(self, lcd_settings, db_path: Path, stop: threading.Event, slot: MessageSlot):
+    def __init__(self, lcd_settings, db_path: Path, stop: threading.Event, slot: MessageSlot,
+                 is_muted=lambda company: False):
         self.s = lcd_settings
         self.db_path = db_path
         self.stop = stop
         self.slot = slot
+        self.is_muted = is_muted
         self.display = Display(self.s.port, self.s.baud, self.s.max_chars)
+        self._reconfigure = threading.Event()
         self._rotate_idx = 0
         self._state = ""  # last logged connection state
 
@@ -163,6 +166,10 @@ class LcdWorker:
         if state != self._state:
             log.log(level, message)
             self._state = state
+
+    def request_reconfigure(self) -> None:
+        """Resend the timing settings (after they were changed in the app)."""
+        self._reconfigure.set()
 
     def _configure(self) -> None:
         if not self.display.send_timing(self.s):
@@ -174,9 +181,13 @@ class LcdWorker:
         if text:
             return text, None
         row = store.next_lcd_item(db)
+        while row and self.is_muted(row["company"]):
+            store.mark_lcd_shown(db, row["id"])
+            row = store.next_lcd_item(db)
         if row:
             return lcd_text(row["company"], row["title"], True), row["id"]
-        recent = store.recent(db, int(self.s.rotate_recent))
+        recent = [r for r in store.recent(db, int(self.s.rotate_recent) * 3) if not self.is_muted(r["company"])]
+        recent = recent[: int(self.s.rotate_recent)]
         if not recent:
             return None, None
         row = recent[self._rotate_idx % len(recent)]
@@ -213,6 +224,10 @@ class LcdWorker:
         last_rx = time.monotonic()
         watchdog = float(self.s.watchdog_seconds)
         while not self.stop.is_set():
+            if self._reconfigure.is_set():
+                self._reconfigure.clear()
+                self._configure()
+                need_next = True  # a DONE may have been swallowed while waiting for OK
             if need_next:
                 text, item_id = self._next_message(db)
                 if text:

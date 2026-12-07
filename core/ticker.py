@@ -31,11 +31,14 @@ def setup_logging(log_dir: Path) -> None:
     fmt = logging.Formatter("%(asctime)s %(levelname)-7s %(message)s", "%Y-%m-%d %H:%M:%S")
     file_handler = RotatingFileHandler(log_dir / "ticker.log", maxBytes=1_000_000, backupCount=5, encoding="utf-8")
     file_handler.setFormatter(fmt)
-    console = logging.StreamHandler(sys.stdout)
-    console.setFormatter(logging.Formatter("%(asctime)s %(levelname)-7s %(message)s", "%H:%M:%S"))
+    handlers: list[logging.Handler] = [file_handler]
+    if sys.stdout is not None:  # a windowed exe has no console
+        console = logging.StreamHandler(sys.stdout)
+        console.setFormatter(logging.Formatter("%(asctime)s %(levelname)-7s %(message)s", "%H:%M:%S"))
+        handlers.append(console)
     root = logging.getLogger()
     root.setLevel(logging.INFO)
-    root.handlers[:] = [file_handler, console]
+    root.handlers[:] = handlers
     logging.getLogger("urllib3").setLevel(logging.WARNING)
 
 
@@ -81,7 +84,7 @@ def main() -> int:
     if args.test:
         return run_test(s, use_lcd, use_ntfy)
 
-    config = sources.load_config()
+    config = sources.load_config(settings_mod.feeds_path(s))
     eng = engine.Engine(s, config, db_path=args.db, use_ntfy=use_ntfy, use_lcd=use_lcd)
 
     if args.once:
@@ -90,7 +93,11 @@ def main() -> int:
         db.close()
         return 0
 
-    eng.start()
+    try:
+        eng.start()
+    except engine.AlreadyRunning as e:
+        log.error("%s", e)
+        return 1
     try:
         threading.Event().wait()  # until Ctrl+C
     except KeyboardInterrupt:

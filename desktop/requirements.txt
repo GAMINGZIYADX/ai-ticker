@@ -1,0 +1,5 @@
+-r ../core/requirements.txt
+PySide6-Essentials
+# build only
+pyinstaller
+pillow
