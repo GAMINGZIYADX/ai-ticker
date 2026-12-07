@@ -28,52 +28,218 @@
   "outage",
   "breach"
  ],
- "companies": {
-  "OpenAI": [
-   "OpenAI",
-   "ChatGPT",
-   "GPT",
-   "Sora",
-   "Codex",
-   "Sam Altman"
-  ],
-  "Google": [
-   "Google",
-   "Gemini",
-   "DeepMind",
-   "Gemma",
-   "Alphabet"
-  ],
-  "Anthropic": [
-   "Anthropic",
-   "Claude"
-  ],
-  "Meta": [
-   "Meta",
-   "Llama",
-   "Facebook",
-   "Instagram",
-   "WhatsApp",
-   "Zuckerberg"
-  ],
-  "Nvidia": [
-   "Nvidia",
-   "NVIDIA",
-   "CUDA",
-   "GeForce",
-   "Jensen Huang"
-  ],
-  "Qwen": [
-   "Qwen",
-   "Alibaba"
-  ],
-  "GLM": [
-   "GLM",
-   "Zhipu",
-   "Z.ai"
-  ],
-  "HN": []
- },
+ "companies": [
+  {
+   "name": "OpenAI",
+   "keywords": [
+    "OpenAI",
+    "ChatGPT",
+    "GPT",
+    "Sora",
+    "Codex",
+    "Sam Altman"
+   ]
+  },
+  {
+   "name": "Google",
+   "keywords": [
+    "Google",
+    "Gemini",
+    "DeepMind",
+    "Gemma",
+    "Alphabet"
+   ]
+  },
+  {
+   "name": "Anthropic",
+   "keywords": [
+    "Anthropic",
+    "Claude"
+   ]
+  },
+  {
+   "name": "Meta",
+   "keywords": [
+    "Meta",
+    "Llama",
+    "Facebook",
+    "Instagram",
+    "WhatsApp",
+    "Zuckerberg"
+   ]
+  },
+  {
+   "name": "Nvidia",
+   "keywords": [
+    "Nvidia",
+    "NVIDIA",
+    "CUDA",
+    "GeForce",
+    "Jensen Huang"
+   ]
+  },
+  {
+   "name": "Qwen",
+   "keywords": [
+    "Qwen",
+    "Alibaba"
+   ]
+  },
+  {
+   "name": "GLM",
+   "keywords": [
+    "GLM",
+    "Zhipu",
+    "Z.ai"
+   ]
+  },
+  {
+   "name": "HN",
+   "keywords": []
+  }
+ ],
+ "clean_title": [
+  {
+   "raw": "Trump said the deal is off",
+   "clean": "Trump said the deal is off"
+  },
+  {
+   "raw": "OpenAI ships a thing",
+   "clean": "OpenAI ships a thing"
+  },
+  {
+   "raw": "AI-powered search arrives",
+   "clean": "AI-powered search arrives"
+  },
+  {
+   "raw": "New open models from Mistral",
+   "clean": "New open models from Mistral"
+  },
+  {
+   "raw": "Rust 2.0 released",
+   "clean": "Rust 2.0 released"
+  },
+  {
+   "raw": "Iron rust in old pipes",
+   "clean": "Iron rust in old pipes"
+  },
+  {
+   "raw": "TSMC chips shortage",
+   "clean": "TSMC chips shortage"
+  },
+  {
+   "raw": "Chipmaker earnings",
+   "clean": "Chipmaker earnings"
+  },
+  {
+   "raw": "Major Azure outage hits Europe",
+   "clean": "Major Azure outage hits Europe"
+  },
+  {
+   "raw": "Data breaches up 20%",
+   "clean": "Data breaches up 20%"
+  },
+  {
+   "raw": "NVIDIA earnings beat",
+   "clean": "NVIDIA earnings beat"
+  },
+  {
+   "raw": "Qwen4 tops the leaderboard",
+   "clean": "Qwen4 tops the leaderboard"
+  },
+  {
+   "raw": "Kindle gets new fonts",
+   "clean": "Kindle gets new fonts"
+  },
+  {
+   "raw": "Claude 5 is out",
+   "clean": "Claude 5 is out"
+  },
+  {
+   "raw": "Show HN: my GPT4o wrapper",
+   "clean": "Show HN: my GPT4o wrapper"
+  },
+  {
+   "raw": "metaprogramming in Rust",
+   "clean": "metaprogramming in Rust"
+  },
+  {
+   "raw": "Meta-analysis of sleep",
+   "clean": "Meta-analysis of sleep"
+  },
+  {
+   "raw": "Z.ai releases GLM-5",
+   "clean": "Z.ai releases GLM-5"
+  },
+  {
+   "raw": "Thank You HN: Six Years of Mathematics",
+   "clean": "Thank You HN: Six Years of Mathematics"
+  },
+  {
+   "raw": "Café owners adopt AI",
+   "clean": "Café owners adopt AI"
+  },
+  {
+   "raw": "Été AI",
+   "clean": "Été AI"
+  },
+  {
+   "raw": "LLMs and GPUs",
+   "clean": "LLMs and GPUs"
+  },
+  {
+   "raw": "The AI's new rules",
+   "clean": "The AI's new rules"
+  },
+  {
+   "raw": "OpenAI's GPT-5.1 launch",
+   "clean": "OpenAI's GPT-5.1 launch"
+  },
+  {
+   "raw": "Windows 12 preview",
+   "clean": "Windows 12 preview"
+  },
+  {
+   "raw": "windows and doors",
+   "clean": "windows and doors"
+  },
+  {
+   "raw": "VS Code 2.0",
+   "clean": "VS Code 2.0"
+  },
+  {
+   "raw": "an open-source model wins",
+   "clean": "an open-source model wins"
+  },
+  {
+   "raw": "Data center boom",
+   "clean": "Data center boom"
+  },
+  {
+   "raw": "Anthropic and OpenAI sign a joint statement",
+   "clean": "Anthropic and OpenAI sign a joint statement"
+  },
+  {
+   "raw": "Nvidia GPUs train Meta's Llama 5",
+   "clean": "Nvidia GPUs train Meta's Llama 5"
+  },
+  {
+   "raw": "Gemini beats Qwen4",
+   "clean": "Gemini beats Qwen4"
+  },
+  {
+   "raw": "Q&amp;A: building with Claude",
+   "clean": "Q&A: building with Claude"
+  },
+  {
+   "raw": "Amazon&#8217;s new chip",
+   "clean": "Amazon’s new chip"
+  },
+  {
+   "raw": "Sues over <span class=\"b\">REDACTED</span> report",
+   "clean": "Sues over REDACTED report"
+  }
+ ],
  "hackernews": {
   "enabled": true,
   "min_points": 150,
@@ -303,6 +469,30 @@
   {
    "title": "Data center boom",
    "match": true
+  },
+  {
+   "title": "Anthropic and OpenAI sign a joint statement",
+   "match": false
+  },
+  {
+   "title": "Nvidia GPUs train Meta's Llama 5",
+   "match": true
+  },
+  {
+   "title": "Gemini beats Qwen4",
+   "match": true
+  },
+  {
+   "title": "Q&amp;A: building with Claude",
+   "match": true
+  },
+  {
+   "title": "Amazon&#8217;s new chip",
+   "match": true
+  },
+  {
+   "title": "Sues over <span class=\"b\">REDACTED</span> report",
+   "match": false
   }
  ],
  "hn_tags": [
@@ -420,6 +610,30 @@
   },
   {
    "title": "Data center boom",
+   "company": null
+  },
+  {
+   "title": "Anthropic and OpenAI sign a joint statement",
+   "company": "OpenAI"
+  },
+  {
+   "title": "Nvidia GPUs train Meta's Llama 5",
+   "company": "Meta"
+  },
+  {
+   "title": "Gemini beats Qwen4",
+   "company": "Google"
+  },
+  {
+   "title": "Q&amp;A: building with Claude",
+   "company": "Anthropic"
+  },
+  {
+   "title": "Amazon&#8217;s new chip",
+   "company": null
+  },
+  {
+   "title": "Sues over <span class=\"b\">REDACTED</span> report",
    "company": null
   }
  ],

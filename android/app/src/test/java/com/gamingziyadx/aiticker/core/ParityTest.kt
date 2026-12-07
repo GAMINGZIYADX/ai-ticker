@@ -17,9 +17,11 @@ class ParityTest {
 
     private fun config(): FeedsConfig {
         val companies = linkedMapOf<String, Company>()
-        val cj = vectors.getJSONObject("companies")
-        for (name in cj.keys()) {
-            val kw = cj.getJSONArray(name)
+        val cj = vectors.getJSONArray("companies")   // ordered list: the first matching company wins
+        for (i in 0 until cj.length()) {
+            val c = cj.getJSONObject(i)
+            val name = c.getString("name")
+            val kw = c.getJSONArray("keywords")
             companies[name] = Company(name, name.take(4).uppercase(), 0, "company", (0 until kw.length()).map(kw::getString))
         }
         val h = vectors.getJSONObject("hackernews")
@@ -61,6 +63,10 @@ class ParityTest {
         forEach("hn_tags") { c ->
             assertEquals(c.getString("title"), c.str("company"), config.tagCompany(c.getString("title")))
         }
+    }
+
+    @Test fun cleanTitle() = forEach("clean_title") { c ->
+        assertEquals(c.getString("raw"), c.getString("clean"), FeedParser.cleanTitle(c.getString("raw")))
     }
 
     @Test fun hfVariants() = forEach("hf_variant") { c ->

@@ -41,6 +41,10 @@ class SharedVectors(unittest.TestCase):
             with self.subTest(title=case["title"]):
                 self.assertEqual(self.config.tag_company(case["title"]), case["company"])
 
+    def test_clean_title(self):
+        for case in VECTORS["clean_title"]:
+            self.assertEqual(sources._clean(case["raw"]), case["clean"], case["raw"])
+
     def test_hf_variants(self):
         for case in VECTORS["hf_variant"]:
             self.assertEqual(bool(sources.HF_VARIANT.search(case["name"])), case["variant"], case["name"])

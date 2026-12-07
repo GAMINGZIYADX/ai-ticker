@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import calendar
 import hashlib
+import html.entities
 import json
 import re
 import time
@@ -168,8 +169,36 @@ class Entry:
         return item_id(self.link, self.guid, self.title)
 
 
+_TAG = re.compile(r"<[^>]+>")
+_CLOSE_TAG = re.compile(r"</(\w+)>")
+_ENTITY_HINT = re.compile(r"&#?\w+;")
+_ENTITY = re.compile(r"&(#[0-9]+|#[xX][0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);")
+
+
+def _entity(m: re.Match) -> str:
+    body = m.group(1)
+    try:
+        if body[:2] in ("#x", "#X"):
+            cp = int(body[2:], 16)
+        elif body[0] == "#":
+            cp = int(body[1:])
+        else:
+            return html.entities.html5.get(body + ";", m.group(0))
+    except ValueError:
+        return m.group(0)
+    if cp <= 0 or cp > 0x10FFFF or 0xD800 <= cp <= 0xDFFF:
+        return m.group(0)
+    return chr(cp)
+
+
 def _clean(title: str) -> str:
-    return re.sub(r"\s+", " ", title or "").strip()
+    """Collapse whitespace. Titles that still look like HTML (feeds that double-escape,
+    e.g. 'Amazon&#8217;s', or put markup in titles) get tags stripped and entities
+    decoded. Same rule as the Android port (FeedParser.cleanTitle)."""
+    title = title or ""
+    if _CLOSE_TAG.search(title) or _ENTITY_HINT.search(title):
+        title = _ENTITY.sub(_entity, _TAG.sub("", title))
+    return re.sub(r"\s+", " ", title).strip()
 
 
 def _struct_to_dt(t) -> datetime | None:

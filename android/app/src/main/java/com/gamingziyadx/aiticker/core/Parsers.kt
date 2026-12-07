@@ -147,10 +147,12 @@ object FeedParser {
         }
     }
 
-    /** Titles: whitespace collapsed; HTML-ish content has its tags stripped and entities decoded (like feedparser). */
+    /** Titles: whitespace collapsed; titles that still look like HTML (double-escaped entities,
+     *  markup) get tags stripped and entities decoded. Same rule as core/sources.py _clean(). */
+    @Suppress("UNUSED_PARAMETER")
     fun cleanTitle(text: String, type: String = "text"): String {
         var t = text
-        if (type == "html" || looksLikeHtml(t)) {
+        if (looksLikeHtml(t)) {
             t = Html.decode(t.replace(TAG, ""))
         }
         return t.replace(WS, " ").trim()
