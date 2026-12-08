@@ -125,6 +125,7 @@ PRESETS: list[Glyph] = [
     _g("bar2", "1818181818181818"),
     _g("bar3", "1C1C1C1C1C1C1C1C"),
     _g("bar4", "1E1E1E1E1E1E1E1E"),
+    _g("bolt", "03060C1F060C1800"),   # lightning: {phone_bat} uses it while the phone charges
 ]
 PRESET_BY_NAME = {g.name: g for g in PRESETS}
 DEFAULT_SLOTS = ("heart", "smile", "note", "star", "pacman", "ghost", "bell", "check")
@@ -192,33 +193,37 @@ def _char_codes(text: str) -> list[int]:
 
 
 # Live values (core/live.py), each a fixed width so the layout never jumps:
-# token -> (widest possible text, text shown while unknown).
+# token -> (cells, widest value, text shown while unknown, alignment).
+# In a value, BOLT is the lightning-bolt icon (see bolt_slot).
+BOLT = "⚡"
 LIVE_TOKENS = {
-    "phone_bat": ("100%", " --%"),    # the phone's battery
-    "phone_chg": ("chg", "   "),      # "chg" while the phone charges
-    "net_down": ("12.3M", "   --"),   # PC download rate, bits per second
-    "net_up": ("12.3M", "   --"),     # PC upload rate
+    "phone_bat": (6, BOLT + "+100%", "--%", "right"),   # 76%, or bolt+76% while charging
+    "phone_chg": (3, "chg", "", "left"),                # older designs: "chg" while charging
+    "net_down": (5, "12.3M", "   --", "left"),          # PC download rate, bits per second
+    "net_up": (5, "12.3M", "   --", "left"),            # PC upload rate
 }
 RESERVED_NAMES = {"time", "date", *LIVE_TOKENS}   # icons can't take these names
 
 
 def _sample_data(key: str) -> str | None:
-    return LIVE_TOKENS[key][0] if key in LIVE_TOKENS else None
+    return LIVE_TOKENS[key][1] if key in LIVE_TOKENS else None
 
 
-def cells(text: str, glyphs: list[Glyph], now: datetime | None = None, data=None) -> list[int]:
+def cells(text: str, glyphs: list[Glyph], now: datetime | None = None, data=None,
+          bolt: int | None = None) -> list[int]:
     """One row of text -> LCD cell codes (glyph i = GLYPH_BASE + i). Unknown {tokens} stay literal.
-    `data(key)` gives the live tokens' text (None = unknown)."""
+    `data(key)` gives the live tokens' text (None = unknown); `bolt` is the icon slot drawn
+    as a lightning bolt (None: a value's bolt is left out)."""
     out: list[int] = []
     pos = 0
     for m in TOKEN.finditer(text):
         out += _char_codes(text[pos:m.start()])
-        out += _token(m.group(1), glyphs, now, data) or _char_codes(m.group(0))
+        out += _token(m.group(1), glyphs, now, data, bolt) or _char_codes(m.group(0))
         pos = m.end()
     return out + _char_codes(text[pos:])
 
 
-def _token(name: str, glyphs: list[Glyph], now: datetime | None, data) -> list[int] | None:
+def _token(name: str, glyphs: list[Glyph], now: datetime | None, data, bolt: int | None) -> list[int] | None:
     key = name.lower()
     if key.isdigit() and 1 <= int(key) <= SLOTS:
         return [GLYPH_BASE + int(key) - 1]
@@ -226,9 +231,16 @@ def _token(name: str, glyphs: list[Glyph], now: datetime | None, data) -> list[i
         now = now or datetime.now()
         return _char_codes(now.strftime("%H:%M" if key == "time" else "%a %d %b"))
     if key in LIVE_TOKENS:
-        widest, unknown = LIVE_TOKENS[key]
-        value = data(key) if data else None
-        return _char_codes((value or unknown).ljust(len(widest))[:len(widest)])
+        width, _widest, unknown, align = LIVE_TOKENS[key]
+        value = (data(key) if data else None) or unknown
+        codes: list[int] = []
+        for i, part in enumerate(value.split(BOLT)):
+            if i and bolt is not None:
+                codes.append(GLYPH_BASE + bolt)
+            codes += _char_codes(part)
+        codes = codes[-width:] if align == "right" else codes[:width]
+        pad = [SPACE] * (width - len(codes))
+        return pad + codes if align == "right" else codes + pad
     for i, g in enumerate(glyphs[:SLOTS]):
         if g.name == key:
             return [GLYPH_BASE + i]
@@ -238,6 +250,34 @@ def _token(name: str, glyphs: list[Glyph], now: datetime | None, data) -> list[i
 def cell_count(text: str, glyphs: list[Glyph]) -> int:
     """Cells the row needs, counting live values at their widest."""
     return len(cells(text, glyphs, datetime(2026, 1, 1, 12, 0), _sample_data))
+
+
+def _slots_in_text(design: "Design") -> set[int]:
+    """Icon slots the design's text uses by {name} or {number}."""
+    out = set()
+    names = [g.name for g in design.glyphs[:SLOTS]]
+    for m in TOKEN.finditer(design.row1 + "\n" + design.row2):
+        key = m.group(1).lower()
+        if key.isdigit() and 1 <= int(key) <= SLOTS:
+            out.add(int(key) - 1)
+        elif key in names and key not in LIVE_TOKENS and key not in ("time", "date"):
+            out.add(names.index(key))
+    return out
+
+
+def bolt_slot(design: "Design") -> int | None:
+    """The icon slot that draws the lightning bolt for {phone_bat}: the icon named "bolt",
+    else the last slot the text doesn't use (borrowed only on the LCD), else None."""
+    if not TOKEN_PHONE_BAT.search(design.row1 + "\n" + design.row2):
+        return None
+    names = [g.name for g in design.glyphs[:SLOTS]]
+    if "bolt" in names:
+        return names.index("bolt")
+    free = [i for i in range(SLOTS) if i not in _slots_in_text(design)]
+    return free[-1] if free else None
+
+
+TOKEN_PHONE_BAT = re.compile(r"\{phone_bat\}", re.IGNORECASE)
 
 
 def _place(row: list[int], align: str) -> list[int]:
@@ -392,7 +432,8 @@ def render(design: Design, t_ms: float, *, now: datetime | None = None, min_step
     """The frame `t_ms` milliseconds after the design started playing. `data(key)` gives
     the live tokens (core.live.LiveData.get); without it they show as unknown."""
     step = step_ms(design.speed, min_step_ms)
-    rows = [_place(cells(text, design.glyphs, now, data), design.align) for text in (design.row1, design.row2)]
+    bolt = bolt_slot(design)
+    rows = [_place(cells(text, design.glyphs, now, data, bolt), design.align) for text in (design.row1, design.row2)]
     view = _view(rows)
     entrance = enter_ms(design.enter, view, step)
     t = max(0.0, t_ms)
@@ -405,8 +446,10 @@ def render(design: Design, t_ms: float, *, now: datetime | None = None, min_step
     # Only icons used in the text animate: each change is one more command to the Uno.
     used = {code - GLYPH_BASE for row in rows for code in row if GLYPH_BASE <= code < GLYPH_BASE + SLOTS}
     phase = int(max(0.0, t_ms) // max(200, design.glyph_ms)) % 2
-    glyphs = tuple(tuple(g.rows(phase if i in used else 0)) for i, g in enumerate(design.glyphs[:SLOTS]))
-    return Frame(bytes(screen[0] + screen[1]), glyphs, light)
+    glyphs = [tuple(g.rows(phase if i in used else 0)) for i, g in enumerate(design.glyphs[:SLOTS])]
+    if bolt is not None and design.glyphs[bolt].name != "bolt":   # a borrowed slot: draw the bolt
+        glyphs[bolt] = tuple(PRESET_BY_NAME["bolt"].a)
+    return Frame(bytes(screen[0] + screen[1]), tuple(glyphs), light)
 
 
 # ---------------------------------------------------------------- wire
@@ -456,10 +499,10 @@ def default_designs() -> list[Design]:
         Design("Clock", "{time}", "{date}", align="center", enter="appear", then="stay", speed=5),
         Design("Alert", "{bell} Heads up {bell}", "Check the news", align="center", enter="wipe",
                then="flash", speed=4),
-        Design("Phone & PC", "{battery} Phone {phone_bat} {phone_chg}", "{down}{net_down}  {up}{net_up}",
+        Design("Phone & PC", "{battery} Phone {phone_bat}", "{down}{net_down}  {up}{net_up}",
                align="center", enter="appear", then="stay", speed=5,
-               glyphs=[Glyph("battery", list(PRESET_BY_NAME["battery"].a)),   # still: "chg" says charging
-                       *_preset_glyphs("down", "up", "heart", "smile", "note", "star", "check")]),
+               glyphs=[Glyph("battery", list(PRESET_BY_NAME["battery"].a)),   # still: the bolt says charging
+                       *_preset_glyphs("bolt", "down", "up", "smile", "note", "star", "check")]),
     ]
 
 
@@ -484,6 +527,8 @@ def load_designs(path: Path) -> list[Design]:
         return default_designs()
     if not designs:
         return default_designs()
+    for d in designs:   # {phone_bat} shows the charging bolt itself now: drop the old "chg" after it
+        d.row1, d.row2 = (r.replace("{phone_bat} {phone_chg}", "{phone_bat}") for r in (d.row1, d.row2))
     names = {d.name for d in designs}
     designs += [d for d in default_designs() if d.name not in seen and d.name not in names]
     return designs

@@ -166,19 +166,34 @@ class Render(unittest.TestCase):
         self.assertEqual(len(bad.glyphs), 8)
 
     def test_live_tokens_keep_a_fixed_width(self):
-        values = {"phone_bat": " 76%", "phone_chg": "chg", "net_down": "12.3M"}
-        d = design(row1="P{phone_bat}{phone_chg}|", row2="{net_down}|{net_up}|")
+        values = {"phone_chg": "chg", "net_down": "12.3M"}
+        d = design(row1="P{phone_chg}|", row2="{net_down}|{net_up}|")
         f = st.render(d, 0, data=values.get)
-        self.assertEqual(text(f, 0), "P 76%chg|" + " " * 7)
+        self.assertEqual(text(f, 0), "Pchg|" + " " * 11)
         self.assertEqual(text(f, 1), "12.3M|   --|" + " " * 4)      # net_up unknown: placeholder
         f = st.render(d, 0)                                         # no data at all
-        self.assertEqual(text(f, 0), "P --%   |" + " " * 7)
-        too_long = st.render(design(row1="{phone_bat}|"), 0, data=lambda k: "1000%")
-        self.assertEqual(text(too_long, 0)[:5], "1000|")
+        self.assertEqual(text(f, 0), "P   |" + " " * 11)
+
+    def test_battery_with_charging_bolt(self):
+        """{phone_bat}: '76%' normally, bolt + '+76%' while charging; the number never moves."""
+        d = design(row1="P{phone_bat}|")                 # no icon named bolt, no icon in the text
+        charging = st.render(d, 0, data={"phone_bat": st.BOLT + "+76%"}.get)
+        self.assertEqual(charging.row(0)[:8], b"P \x17+76%|")             # bolt borrows the free slot 8
+        self.assertEqual(charging.glyphs[7], tuple(st.PRESET_BY_NAME["bolt"].a))
+        self.assertEqual(text(st.render(d, 0, data={"phone_bat": "76%"}.get), 0)[:8], "P   76%|")
+        self.assertEqual(text(st.render(d, 0, data={"phone_bat": "100%"}.get), 0)[:8], "P  100%|")
+        self.assertEqual(text(st.render(d, 0), 0)[:8], "P   --%|")       # unknown
+        full = design(row1="{1}{2}{3}{4}{5}{6}{7}{8}{phone_bat}")          # every slot in use: '+' only
+        self.assertEqual(st.render(full, 0, data={"phone_bat": st.BOLT + "+76%"}.get).row(0)[8:14], b"  +76%")
+        own = design(row1="{phone_bat}")
+        own.glyphs[2] = st.Glyph("bolt", [1] * 8)                          # the user's own bolt drawing
+        f = st.render(own, 0, data={"phone_bat": st.BOLT + "+5%"}.get)
+        self.assertEqual(f.row(0)[:6], b"  \x12+5%")
+        self.assertEqual(f.glyphs[2], (1,) * 8)
 
     def test_counter_uses_the_widest_values(self):
         glyphs = st.default_glyphs()
-        self.assertEqual(st.cell_count("{phone_bat} {phone_chg}", glyphs), 8)
+        self.assertEqual(st.cell_count("{phone_bat} {phone_chg}", glyphs), 10)
         self.assertEqual(st.cell_count("{net_down}{net_up}", glyphs), 10)
 
     def test_builtins_fit(self):
@@ -199,6 +214,13 @@ class Render(unittest.TestCase):
             self.assertEqual(names, ["Hello", "Love note", "Phone & PC"])   # Chomp stays deleted
             st.save_designs(path, [d for d in st.load_designs(path) if d.name != "Phone & PC"])
             self.assertEqual([d.name for d in st.load_designs(path)], ["Hello", "Love note"])
+
+    def test_saved_phone_design_drops_the_old_chg(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "lcd_studio.json"
+            old = design(name="Phone & PC", row1="{battery} Phone {phone_bat} {phone_chg}", row2="x")
+            st.save_designs(path, [old])
+            self.assertEqual(st.load_designs(path)[0].row1, "{battery} Phone {phone_bat}")
 
     def test_storage(self):
         with TemporaryDirectory() as tmp:

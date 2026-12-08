@@ -26,6 +26,7 @@ log = logging.getLogger("ticker.live")
 
 NET_KEYS = ("net_down", "net_up")
 PHONE_KEYS = ("phone_bat", "phone_chg")
+BOLT = "⚡"   # = lcd_studio.BOLT
 
 
 def format_bps(bps: float | None) -> str | None:
@@ -112,7 +113,9 @@ class LiveData:
             if phone is None:
                 return None
             level, charging = phone
-            return f"{level:3d}%" if key == "phone_bat" else ("chg" if charging else "   ")
+            if key == "phone_bat":   # the LCD Studio draws BOLT as a lightning-bolt icon
+                return f"{BOLT}+{level}%" if charging else f"{level}%"
+            return "chg" if charging else "   "
         return None
 
     def fresh_phone(self) -> tuple[int, bool] | None:

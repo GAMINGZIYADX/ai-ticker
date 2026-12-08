@@ -93,10 +93,12 @@ class Phone(unittest.TestCase):
         data = make(fetch=fetch, clock=lambda: now[0])
         self.assertIsNone(data.get("phone_bat"))
         data.poll_phone()
-        self.assertEqual((data.get("phone_bat"), data.get("phone_chg")), (" 76%", "chg"))
+        self.assertEqual((data.get("phone_bat"), data.get("phone_chg")), (live.BOLT + "+76%", "chg"))
         self.assertIn("76% charging, reported 8 min ago", data.phone_status())
         data.poll_phone()
         self.assertEqual(sinces, ["12h", "m1"])             # the next poll asks only for newer ones
+        data.phone = (40, False, 9_500)                     # same report time, not charging
+        self.assertEqual((data.get("phone_bat"), data.get("phone_chg")), ("40%", "   "))
         now[0] = 9_500 + 361 * 60                            # past stale_minutes (360)
         self.assertIsNone(data.get("phone_bat"))
 

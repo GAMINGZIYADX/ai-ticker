@@ -463,8 +463,8 @@ class StudioWindow(QWidget):
         for label, token, tip in (
                 ("Time", "time", "The PC's clock, 21:05"),
                 ("Date", "date", "Today, Tue 08 Dec"),
-                ("Phone battery", "phone_bat", "Your phone's battery, 76%"),
-                ("Charging", "phone_chg", "chg while the phone charges"),
+                ("Phone battery", "phone_bat", "Your phone's battery: 76%, or a lightning bolt and +76% "
+                                               "while it charges"),
                 ("Download", "net_down", "What the PC downloads right now, in bits per second"),
                 ("Upload", "net_up", "What the PC uploads right now, in bits per second")):
             button = QPushButton(label)
