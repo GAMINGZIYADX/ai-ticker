@@ -51,6 +51,7 @@ data class Feed(
     val newsFilter: Boolean = false,
     val official: Boolean = true,
     val name: String = "",
+    val notifyAiOnly: Boolean = false,   // notify_filter "ai_keywords": only AI headlines notify
 )
 
 data class HnSettings(
@@ -61,6 +62,7 @@ data class HnSettings(
     val lookbackHours: Int,
     val notify: NotifyLevel,
     val name: String,
+    val notifyUntagged: Boolean = true,  // false: plain HN stories (no company tag) notify only if about AI
 )
 
 /** feeds.json, the single source of truth shared with the PC app. */
@@ -69,8 +71,20 @@ class FeedsConfig(
     val feeds: List<Feed>,
     val hn: HnSettings,
     newsKeywords: List<String>,
+    aiKeywords: List<String> = emptyList(),
 ) {
     val newsPatterns: List<Regex> = Keywords.compile(newsKeywords)
+    val aiPatterns: List<Regex> = Keywords.compile(aiKeywords)
+
+    /** Whether a new item may notify at all (it always shows in the feed). Same rule as core/sources.py. */
+    fun shouldNotify(company: String, title: String, feedUrl: String): Boolean {
+        val feed = feed(feedUrl) ?: return true
+        if (feed.notify == NotifyLevel.NONE) return false
+        val aiHeadline = Keywords.matchesAny(title, aiPatterns)
+        if (feed.type == "hn_algolia" && company == "HN" && !hn.notifyUntagged && !aiHeadline) return false
+        if (feed.notifyAiOnly && !aiHeadline) return false
+        return true
+    }
     private val companyPatterns: List<Pair<String, List<Regex>>> =
         companies.values.filter { it.keywords.isNotEmpty() }.map { it.name to Keywords.compile(it.keywords) }
 
@@ -112,6 +126,7 @@ class FeedsConfig(
                     newsFilter = f.optString("filter") == "news_keywords",
                     official = f.optBoolean("official", true),
                     name = f.optString("name").ifEmpty { Urls.urlsplit(url).netloc.removePrefix("www.") },
+                    notifyAiOnly = f.optString("notify_filter") == "ai_keywords",
                 )
             }
             val h = root.optJSONObject("hackernews") ?: JSONObject()
@@ -124,17 +139,22 @@ class FeedsConfig(
                 lookbackHours = h.optInt("lookback_hours", 48),
                 notify = NotifyLevel.of(h.optString("notify", "normal")),
                 name = h.optString("name", "Hacker News"),
+                notifyUntagged = h.optBoolean("notify_untagged", true),
             ))
             if (hn.enabled) feeds += Feed("HN", HN_SEARCH_URL, "hn_algolia", hn.notify, name = hn.name)
 
             val words = mutableListOf<String>()
+            val aiWords = mutableListOf<String>()
             root.optJSONObject("news_filter")?.optJSONObject("keywords")?.let { groups ->
                 for (g in groups.keys()) {
                     val arr = groups.getJSONArray(g)
-                    for (i in 0 until arr.length()) words += arr.getString(i)
+                    for (i in 0 until arr.length()) {
+                        words += arr.getString(i)
+                        if (g == "ai") aiWords += arr.getString(i)
+                    }
                 }
             }
-            return FeedsConfig(companies, feeds, hn, words)
+            return FeedsConfig(companies, feeds, hn, words, aiWords)
         }
 
         private fun parseColor(hex: String): Long = 0xFF000000L or hex.removePrefix("#").toLong(16)

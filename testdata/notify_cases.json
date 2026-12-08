@@ -1,0 +1,134 @@
+[
+ {
+  "company": "Simon Willison",
+  "title": "The LLM CLI tool with reasoning, OpenAI endpoints, and integration with Datasette (Datasette Advent Day 7)",
+  "feed_url": "https://simonwillison.net/atom/everything/",
+  "notify": true
+ },
+ {
+  "company": "HN",
+  "title": "Exit Signs: A deep dive into the backhaul infrastructure of residential proxies",
+  "feed_url": "https://hn.algolia.com/api/v1/search_by_date",
+  "notify": false
+ },
+ {
+  "company": "HN",
+  "title": "Ask HN: Is AI \"Skill\" Irrelevant?",
+  "feed_url": "https://hn.algolia.com/api/v1/search_by_date",
+  "notify": true
+ },
+ {
+  "company": "HN",
+  "title": "21-year-old Linux kernel flaw enables firewall bypass via crafted IPv6 packets",
+  "feed_url": "https://hn.algolia.com/api/v1/search_by_date",
+  "notify": false
+ },
+ {
+  "company": "Nvidia",
+  "title": "Nvidia's \"secret agreement\" with Beijing, hidden from the US until last week",
+  "feed_url": "https://hn.algolia.com/api/v1/search_by_date",
+  "notify": true
+ },
+ {
+  "company": "HN",
+  "title": "Sovereign Agents: The Pathway to Irreversible Loss of Control",
+  "feed_url": "https://hn.algolia.com/api/v1/search_by_date",
+  "notify": false
+ },
+ {
+  "company": "Google",
+  "title": "Google Antigravity hits 5M weekly users and resets Gemini quotas",
+  "feed_url": "https://hn.algolia.com/api/v1/search_by_date",
+  "notify": true
+ },
+ {
+  "company": "Meta",
+  "title": "Introducing Scam Alert on WhatsApp",
+  "feed_url": "https://about.fb.com/feed/",
+  "notify": false
+ },
+ {
+  "company": "HN",
+  "title": "Allstate CEO: widespread tech outage was 'necessary' and done 'intentionally'",
+  "feed_url": "https://hn.algolia.com/api/v1/search_by_date",
+  "notify": false
+ },
+ {
+  "company": "HN",
+  "title": "Alpöge claims proofs for ABC, Vojta, and other major number theory conjectures",
+  "feed_url": "https://hn.algolia.com/api/v1/search_by_date",
+  "notify": false
+ },
+ {
+  "company": "HN",
+  "title": "Using Kindle Paperwhite first gen (5th gen) in 2026",
+  "feed_url": "https://hn.algolia.com/api/v1/search_by_date",
+  "notify": false
+ },
+ {
+  "company": "HuggingFace",
+  "title": "Post-quantum SSH on the Hub",
+  "feed_url": "https://huggingface.co/blog/feed.xml",
+  "notify": true
+ },
+ {
+  "company": "HN",
+  "title": "Finding a zero-day RCE in Zoom's custom video codec",
+  "feed_url": "https://hn.algolia.com/api/v1/search_by_date",
+  "notify": false
+ },
+ {
+  "company": "HN",
+  "title": "The smooth 4D Poincaré conjecture is false",
+  "feed_url": "https://hn.algolia.com/api/v1/search_by_date",
+  "notify": false
+ },
+ {
+  "company": "Anthropic",
+  "title": "Show HN: Frostbyte – A lightweight Linear alternative for you and Claude Code",
+  "feed_url": "https://hn.algolia.com/api/v1/search_by_date",
+  "notify": true
+ },
+ {
+  "company": "Microsoft",
+  "title": "AI safety can’t wait",
+  "feed_url": "https://blogs.microsoft.com/feed/",
+  "notify": true
+ },
+ {
+  "company": "Meta",
+  "title": "Continuing Our Fight Against Sextortion: Educating Teens and Empowering Parents",
+  "feed_url": "https://about.fb.com/feed/",
+  "notify": false
+ },
+ {
+  "company": "Amazon",
+  "title": "Amazon Same-Day fresh grocery delivery now reaches 3,000+ cities and towns, adds new shopping and delivery features",
+  "feed_url": "https://www.aboutamazon.com/news/rss",
+  "notify": false
+ },
+ {
+  "company": "HN",
+  "title": "Ten years ago I asked HN for help",
+  "feed_url": "https://hn.algolia.com/api/v1/search_by_date",
+  "notify": false
+ },
+ {
+  "company": "Amazon",
+  "title": "Is Amazon's writing culture collapsing because of AI?",
+  "feed_url": "https://hn.algolia.com/api/v1/search_by_date",
+  "notify": true
+ },
+ {
+  "company": "Meta",
+  "title": "WhatsApp Launches Scam Alert; Strengthens Collaboration With SEBI To Drive Awareness On Investment Scams In India",
+  "feed_url": "https://about.fb.com/feed/",
+  "notify": false
+ },
+ {
+  "company": "Meta",
+  "title": "Aneet Padda and Ahaan Panday are the first international guests on Instagram’s original series Close Friends Only",
+  "feed_url": "https://about.fb.com/feed/",
+  "notify": false
+ }
+]

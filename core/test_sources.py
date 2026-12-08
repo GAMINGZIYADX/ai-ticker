@@ -71,6 +71,16 @@ class KnownValues(unittest.TestCase):
 
 
 class LiveConfig(unittest.TestCase):
+    def test_notify_rules_on_real_notifications(self):
+        """testdata/notify_cases.json: the 22 notifications a phone got overnight on 2026-12-08
+        (all of them notified under the old rules). Only the AI ones may notify now."""
+        config = sources.load_config()
+        cases = json.loads((make_testdata.TESTDATA / "notify_cases.json").read_text(encoding="utf-8"))
+        for c in cases:
+            with self.subTest(title=c["title"]):
+                self.assertEqual(config.should_notify(c["company"], c["title"], c["feed_url"]), c["notify"])
+        self.assertEqual(sum(c["notify"] for c in cases), 8)
+
     def test_feeds_json_loads(self):
         config = sources.load_config()
         self.assertGreater(len(config.feeds), 10)

@@ -99,6 +99,7 @@ class Feed:
     news_filter: bool = False
     official: bool = True
     name: str = ""       # source label shown next to headlines (defaults to the URL's host)
+    notify_ai_only: bool = False   # notify_filter "ai_keywords": only AI headlines notify
 
 
 @dataclass
@@ -108,12 +109,29 @@ class Config:
     hn: dict
     news_patterns: list[re.Pattern] = field(default_factory=list)
     company_patterns: list[tuple[str, list[re.Pattern]]] = field(default_factory=list)
+    ai_patterns: list[re.Pattern] = field(default_factory=list)
+
+    def feed(self, feed_url: str) -> Feed | None:
+        return next((f for f in self.feeds if f.url == feed_url), None)
 
     def level_for(self, feed_url: str) -> int | None:
-        for f in self.feeds:
-            if f.url == feed_url:
-                return f.notify
-        return NOTIFY_LEVELS["normal"]
+        f = self.feed(feed_url)
+        return f.notify if f else NOTIFY_LEVELS["normal"]
+
+    def should_notify(self, company: str, title: str, feed_url: str) -> bool:
+        """Whether a new item may notify at all (it always shows in the feed / LCD).
+        Same rule as the Android app (FeedsConfig.shouldNotify)."""
+        f = self.feed(feed_url)
+        if f is None:
+            return True
+        if f.notify is None:
+            return False
+        ai_headline = matches_any(title, self.ai_patterns)
+        if f.type == "hn_algolia" and company == "HN" and not self.hn.get("notify_untagged", True) and not ai_headline:
+            return False
+        if f.notify_ai_only and not ai_headline:
+            return False
+        return True
 
     def tag_company(self, title: str) -> str | None:
         for name, patterns in self.company_patterns:
@@ -143,6 +161,7 @@ def load_config(path: Path = CONFIG_PATH) -> Config:
             news_filter=f.get("filter") == "news_keywords",
             official=f.get("official", True),
             name=f.get("name") or urlsplit(f["url"]).netloc.removeprefix("www."),
+            notify_ai_only=f.get("notify_filter") == "ai_keywords",
         ))
 
     hn = raw.get("hackernews", {})
@@ -150,9 +169,11 @@ def load_config(path: Path = CONFIG_PATH) -> Config:
         feeds.append(Feed("HN", HN_SEARCH_URL, "hn_algolia", NOTIFY_LEVELS[hn.get("notify", "normal")],
                           name=hn.get("name", "Hacker News")))
 
-    news_words = [w for group in raw.get("news_filter", {}).get("keywords", {}).values() for w in group]
+    groups = raw.get("news_filter", {}).get("keywords", {})
+    news_words = [w for group in groups.values() for w in group]
     company_patterns = [(c.name, compile_keywords(c.keywords)) for c in companies.values() if c.keywords]
-    return Config(companies, feeds, hn, compile_keywords(news_words), company_patterns)
+    return Config(companies, feeds, hn, compile_keywords(news_words), company_patterns,
+                  compile_keywords(groups.get("ai", [])))
 
 
 # --------------------------------------------------------------------- fetching

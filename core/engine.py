@@ -151,7 +151,9 @@ class Engine:
         silent = [r["id"] for r in pending if self.config.level_for(r["feed_url"]) is None]
         if silent:  # feed was switched to notify "none" after these arrived
             store.set_notified(db, silent, 3)
-        muted = [r["id"] for r in pending if self.is_muted(r["company"])]
+        # muted, plain HN stories, non-AI newsroom posts: stored and shown, never pushed
+        muted = [r["id"] for r in pending if r["id"] not in silent and (
+            self.is_muted(r["company"]) or not self.config.should_notify(r["company"], r["title"], r["feed_url"]))]
         if muted:
             store.set_notified(db, muted, 2)
         skip = set(silent) | set(muted)

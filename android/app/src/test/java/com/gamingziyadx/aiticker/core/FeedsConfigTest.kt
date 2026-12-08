@@ -20,6 +20,23 @@ class FeedsConfigTest {
         assertTrue("every feed has a name", config.feeds.all { it.name.isNotBlank() })
     }
 
+    /** The 22 notifications a phone got overnight (all notified under the old rules): only the AI ones may notify now. */
+    @Test
+    fun notifyRulesOnRealNotifications() {
+        val config = FeedsConfig.parse(json)
+        val dir = File(System.getProperty("testdata.dir") ?: "../../testdata")
+        val cases = org.json.JSONArray(File(dir, "notify_cases.json").readText())
+        var notifying = 0
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            val expected = c.getBoolean("notify")
+            assertEquals(c.getString("title"), expected,
+                config.shouldNotify(c.getString("company"), c.getString("title"), c.getString("feed_url")))
+            if (expected) notifying++
+        }
+        assertEquals(8, notifying)
+    }
+
     @Test
     fun hnMinPointsOverride() {
         val config = FeedsConfig.parse(json) { it.copy(minPoints = 300) }

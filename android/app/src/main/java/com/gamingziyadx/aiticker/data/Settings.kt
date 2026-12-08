@@ -21,9 +21,9 @@ data class AppSettings(
     val hnMinPoints: Int? = null,                    // null = feeds.json value
     val syncMinutes: Int = 15,                       // 15 / 30 / 60 (15 is Android's minimum)
     val wifiOnly: Boolean = false,
-    val quietHours: Boolean = false,
-    val quietStartHour: Int = 22,
-    val quietEndHour: Int = 7,
+    val quietHours: Boolean = true,          // on by default: no buzzing at night
+    val quietStartHour: Int = 23,
+    val quietEndHour: Int = 8,
     val retentionDays: Int = 30,
     val maxItems: Int = 2000,
     val lastSyncAt: String? = null,                  // last successful sync (ISO UTC)

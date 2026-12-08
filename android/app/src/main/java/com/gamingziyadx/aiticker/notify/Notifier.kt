@@ -27,7 +27,7 @@ class Notifier(private val context: Context) {
         private const val CHANNEL_GROUP = "companies"
         private const val SUMMARY_CHANNEL = "summary"
         private const val SUMMARY_ID = 1
-        const val MAX_INDIVIDUAL = 3
+        const val MAX_INDIVIDUAL = 1   // at most one buzz per check: 2+ new items become one summary
         fun channelId(company: String) = "company:$company"
     }
 

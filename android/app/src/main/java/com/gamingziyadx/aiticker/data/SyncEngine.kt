@@ -188,7 +188,7 @@ class SyncEngine(
         if (pending.isEmpty()) return
         val skip = pending.filter {
             it.company in s.mutedCompanies || it.company in s.hiddenCompanies ||
-                config.feed(it.feedUrl)?.notify == NotifyLevel.NONE
+                !config.shouldNotify(it.company, it.title, it.feedUrl)
         }
         val quiet = s.inQuietHours(LocalTime.now().hour)
         val toPost = if (quiet || !notifier.canPost()) emptyList() else pending - skip.toSet()
