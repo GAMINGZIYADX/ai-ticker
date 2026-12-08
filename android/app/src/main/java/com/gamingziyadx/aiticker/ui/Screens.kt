@@ -59,7 +59,7 @@ fun FeedScreen(vm: MainViewModel) {
 
     PullToRefreshBox(isRefreshing = syncing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
-            item(key = "ticker") { TickerStrip(items.firstOrNull()) }
+            item(key = "ticker") { TickerStrip(items.take(6)) }
             item(key = "status") { StatusLine(online, syncing, settings.lastSyncAt, settings.lastSyncError, now) }
             item(key = "perm") { NotificationPermissionCard() }
             item(key = "battery") { BatteryCard() }

@@ -6,7 +6,9 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.MarqueeSpacing
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -50,7 +52,10 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
@@ -117,28 +122,40 @@ fun NewsImage(url: String?, modifier: Modifier) {
     )
 }
 
-/** The hardware LCD, as a broadcast-style "LATEST" ticker: newest headline, one page at a time. */
+/** Broadcast-style "LATEST" crawl: the newest headlines slide right-to-left in a continuous loop
+ *  (VT323 on LCD blue, a nod to the hardware ticker). */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun TickerStrip(item: Item?, pageMillis: Long = 3500) {
+fun TickerStrip(items: List<Item>) {
     Row(Modifier.fillMaxWidth().background(LcdBlue).height(40.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.background(NewsRed).height(40.dp).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
             Text("LATEST", color = Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp, letterSpacing = 1.sp)
         }
-        BoxWithConstraints(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            val measurer = rememberTextMeasurer()
-            val style = TextStyle(fontFamily = Vt323, fontSize = 24.sp, color = LcdText)
-            val width = constraints.maxWidth
-            val text = item?.let { "${it.company.uppercase()}: ${it.title}" } ?: "waiting for news..."
-            val pages = remember(text, width) { splitLines(text) { measurer.measure(it, style).size.width <= width } }
-            var page by remember(text, width) { mutableIntStateOf(0) }
-            LaunchedEffect(text, pages.size) {
-                while (pages.size > 1) {
-                    delay(pageMillis)
-                    page = (page + 1) % pages.size
+        val crawl = remember(items.map { it.id }) {
+            buildAnnotatedString {
+                if (items.isEmpty()) append("waiting for news...")
+                items.forEachIndexed { i, item ->
+                    if (i > 0) withStyle(SpanStyle(color = NewsRed)) { append("   ●   ") }
+                    withStyle(SpanStyle(color = LcdDim)) { append(item.company.uppercase() + ": ") }
+                    append(item.title)
                 }
             }
-            Text(pages.getOrElse(page) { "" }, style = style, maxLines = 1)
         }
+        Text(
+            crawl,
+            style = TextStyle(fontFamily = Vt323, fontSize = 24.sp, color = LcdText),
+            maxLines = 1,
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 12.dp)
+                .basicMarquee(
+                    iterations = Int.MAX_VALUE,
+                    initialDelayMillis = 800,
+                    repeatDelayMillis = 0,
+                    spacing = MarqueeSpacing(64.dp),
+                    velocity = 55.dp,
+                ),
+        )
     }
 }
 
