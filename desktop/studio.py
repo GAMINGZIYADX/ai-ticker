@@ -334,6 +334,7 @@ class GlyphDialog(QDialog):
     def _validate(self, *_args) -> None:
         name = st.clean_name(self.name.text())
         problem = ("Give the icon a name." if not name else
+                   f"{{{name}}} is live data. Pick another name." if name in st.RESERVED_NAMES else
                    f"Another icon is already called {name}." if name in self.taken else "")
         self.error.setText(problem)
         self.buttons.button(QDialogButtonBox.Save).setEnabled(not problem)
@@ -355,7 +356,8 @@ class StudioWindow(QWidget):
         self.designs = st.load_designs(self.path)
         wanted = st.current_name(self.path)
         self.current = next((d for d in self.designs if d.name == wanted), self.designs[0])
-        self.player = st.Player(self.current.copy(), int(settings.lcd.get("studio_min_step_ms", 100)))
+        self.player = st.Player(self.current.copy(), int(settings.lcd.get("studio_min_step_ms", 100)),
+                                data=engine.live.get)
         self._loading = False
         self._last_row: QLineEdit | None = None
         self._last_tick = time.monotonic()
@@ -454,11 +456,31 @@ class StudioWindow(QWidget):
         chips.addStretch(1)
         text_form.addWidget(QLabel("Icons"), 4, 0, Qt.AlignTop)
         text_form.addLayout(chips, 4, 1, 1, 2)
-        tokens = QLabel("Click an icon to insert it, double-click to redraw it. "
-                        "{time} and {date} show the clock.")
+
+        live_row = QHBoxLayout()
+        live_row.setSpacing(4)
+        self.live_buttons: dict[str, QPushButton] = {}
+        for label, token, tip in (
+                ("Time", "time", "The PC's clock, 21:05"),
+                ("Date", "date", "Today, Tue 08 Dec"),
+                ("Phone battery", "phone_bat", "Your phone's battery, 76%"),
+                ("Charging", "phone_chg", "chg while the phone charges"),
+                ("Download", "net_down", "What the PC downloads right now, in bits per second"),
+                ("Upload", "net_up", "What the PC uploads right now, in bits per second")):
+            button = QPushButton(label)
+            button.setFocusPolicy(Qt.NoFocus)
+            button.setToolTip(f"Insert {{{token}}}: {tip}")
+            button.clicked.connect(lambda _checked=False, t=token: self._insert("{" + t + "}"))
+            self.live_buttons[token] = button
+            live_row.addWidget(button)
+        live_row.addStretch(1)
+        text_form.addWidget(QLabel("Live data"), 5, 0)
+        text_form.addLayout(live_row, 5, 1, 1, 2)
+        tokens = QLabel("Click an icon to insert it, double-click to redraw it. Speeds: 12.3M means "
+                        "12.3 Mbps. The phone sends its battery about every 15 minutes.")
         tokens.setWordWrap(True)
         tokens.setStyleSheet("color: gray;")
-        text_form.addWidget(tokens, 5, 1, 1, 2)
+        text_form.addWidget(tokens, 6, 1, 1, 2)
         text_form.setColumnStretch(1, 1)
         text_box = QGroupBox("Text")
         text_box.setLayout(text_form)
@@ -703,6 +725,9 @@ class StudioWindow(QWidget):
         for chip, glyph in zip(self.chips, self.current.glyphs):
             chip.set_glyph(glyph, phase)
         self._update_status()
+        phone = f"Insert {{phone_bat}}. {self.engine.live.phone_status()}"
+        if self.live_buttons["phone_bat"].toolTip() != phone:
+            self.live_buttons["phone_bat"].setToolTip(phone)
 
     def showEvent(self, e) -> None:
         self._last_tick = time.monotonic()

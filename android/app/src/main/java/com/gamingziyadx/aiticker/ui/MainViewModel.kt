@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.gamingziyadx.aiticker.AiTickerApp
 import com.gamingziyadx.aiticker.core.FeedsConfig
 import com.gamingziyadx.aiticker.data.AppSettings
+import com.gamingziyadx.aiticker.data.BatteryReporter
 import com.gamingziyadx.aiticker.data.FeedState
 import com.gamingziyadx.aiticker.data.Item
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +55,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun refresh() {
+        reportBattery()
         if (syncing.value) return
         viewModelScope.launch {
             syncing.value = true
@@ -85,4 +87,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setQuietEnd(h: Int) = viewModelScope.launch { app.settings.setQuietEnd(h) }
     fun setRetentionDays(v: Int) = viewModelScope.launch { app.settings.setRetentionDays(v) }
     fun setMaxItems(v: Int) = viewModelScope.launch { app.settings.setMaxItems(v) }
+
+    /** Battery level -> the PC's LCD. Errors stay quiet: the Settings row shows the last send. */
+    fun reportBattery(force: Boolean = false) = viewModelScope.launch {
+        runCatching { BatteryReporter.report(app, app.sync.http, app.settings, force) }
+    }
+
+    fun setShareBattery(v: Boolean) = viewModelScope.launch {
+        app.settings.setShareBattery(v)
+        if (v) runCatching { BatteryReporter.report(app, app.sync.http, app.settings, force = true) }
+    }
 }

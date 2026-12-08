@@ -4,6 +4,7 @@
     .venv\\Scripts\\python -m unittest core.test_lcd_studio -v      (from the repo root)
 """
 
+import json
 import threading
 import time
 import unittest
@@ -163,6 +164,41 @@ class Render(unittest.TestCase):
         self.assertEqual(bad.glyphs[0].name, "bigheart")
         self.assertEqual(bad.glyphs[0].a, [31, 1, 0, 0, 0, 0, 0, 0])
         self.assertEqual(len(bad.glyphs), 8)
+
+    def test_live_tokens_keep_a_fixed_width(self):
+        values = {"phone_bat": " 76%", "phone_chg": "chg", "net_down": "12.3M"}
+        d = design(row1="P{phone_bat}{phone_chg}|", row2="{net_down}|{net_up}|")
+        f = st.render(d, 0, data=values.get)
+        self.assertEqual(text(f, 0), "P 76%chg|" + " " * 7)
+        self.assertEqual(text(f, 1), "12.3M|   --|" + " " * 4)      # net_up unknown: placeholder
+        f = st.render(d, 0)                                         # no data at all
+        self.assertEqual(text(f, 0), "P --%   |" + " " * 7)
+        too_long = st.render(design(row1="{phone_bat}|"), 0, data=lambda k: "1000%")
+        self.assertEqual(text(too_long, 0)[:5], "1000|")
+
+    def test_counter_uses_the_widest_values(self):
+        glyphs = st.default_glyphs()
+        self.assertEqual(st.cell_count("{phone_bat} {phone_chg}", glyphs), 8)
+        self.assertEqual(st.cell_count("{net_down}{net_up}", glyphs), 10)
+
+    def test_builtins_fit(self):
+        for d in st.default_designs():
+            for row in (d.row1, d.row2):
+                with self.subTest(design=d.name, row=row):
+                    self.assertLessEqual(st.cell_count(row, d.glyphs), st.COLS)
+                    self.assertNotIn(ord("{"), st.cells(row, d.glyphs, NOW, st._sample_data))
+        self.assertFalse({g.name for g in st.PRESETS} & set(st.LIVE_TOKENS))   # no icon/token clash
+
+    def test_new_builtins_reach_saved_files_once(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "lcd_studio.json"
+            # a file from the first version: the user deleted "Chomp", has no "builtins_seen"
+            old = [d.to_json() for d in st.default_designs() if d.name in ("Hello", "Love note")]
+            path.write_text(json.dumps({"current": "Hello", "designs": old}), encoding="utf-8")
+            names = [d.name for d in st.load_designs(path)]
+            self.assertEqual(names, ["Hello", "Love note", "Phone & PC"])   # Chomp stays deleted
+            st.save_designs(path, [d for d in st.load_designs(path) if d.name != "Phone & PC"])
+            self.assertEqual([d.name for d in st.load_designs(path)], ["Hello", "Love note"])
 
     def test_storage(self):
         with TemporaryDirectory() as tmp:

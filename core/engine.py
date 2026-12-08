@@ -9,7 +9,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor, wait
 from pathlib import Path
 
-from . import instance, lcd, notify, settings as settings_mod, sources, store
+from . import instance, lcd, live, notify, settings as settings_mod, sources, store
 
 log = logging.getLogger("ticker.engine")
 
@@ -31,6 +31,7 @@ class Engine:
         self.fetcher = sources.Fetcher(config)
         self.stop_event = threading.Event()
         self.lcd_slot = lcd.MessageSlot()
+        self.live = live.LiveData(settings, self.stop_event)   # LCD Studio tokens; sources start on first use
         self._threads: list[threading.Thread] = []
         self.lcd_worker: lcd.LcdWorker | None = None
         self._first_poll = True

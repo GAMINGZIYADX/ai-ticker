@@ -191,24 +191,44 @@ def _char_codes(text: str) -> list[int]:
     return out
 
 
-def cells(text: str, glyphs: list[Glyph], now: datetime | None = None) -> list[int]:
-    """One row of text -> LCD cell codes (glyph i = GLYPH_BASE + i). Unknown {tokens} stay literal."""
+# Live values (core/live.py), each a fixed width so the layout never jumps:
+# token -> (widest possible text, text shown while unknown).
+LIVE_TOKENS = {
+    "phone_bat": ("100%", " --%"),    # the phone's battery
+    "phone_chg": ("chg", "   "),      # "chg" while the phone charges
+    "net_down": ("12.3M", "   --"),   # PC download rate, bits per second
+    "net_up": ("12.3M", "   --"),     # PC upload rate
+}
+RESERVED_NAMES = {"time", "date", *LIVE_TOKENS}   # icons can't take these names
+
+
+def _sample_data(key: str) -> str | None:
+    return LIVE_TOKENS[key][0] if key in LIVE_TOKENS else None
+
+
+def cells(text: str, glyphs: list[Glyph], now: datetime | None = None, data=None) -> list[int]:
+    """One row of text -> LCD cell codes (glyph i = GLYPH_BASE + i). Unknown {tokens} stay literal.
+    `data(key)` gives the live tokens' text (None = unknown)."""
     out: list[int] = []
     pos = 0
     for m in TOKEN.finditer(text):
         out += _char_codes(text[pos:m.start()])
-        out += _token(m.group(1), glyphs, now) or _char_codes(m.group(0))
+        out += _token(m.group(1), glyphs, now, data) or _char_codes(m.group(0))
         pos = m.end()
     return out + _char_codes(text[pos:])
 
 
-def _token(name: str, glyphs: list[Glyph], now: datetime | None) -> list[int] | None:
+def _token(name: str, glyphs: list[Glyph], now: datetime | None, data) -> list[int] | None:
     key = name.lower()
     if key.isdigit() and 1 <= int(key) <= SLOTS:
         return [GLYPH_BASE + int(key) - 1]
     if key in ("time", "date"):
         now = now or datetime.now()
         return _char_codes(now.strftime("%H:%M" if key == "time" else "%a %d %b"))
+    if key in LIVE_TOKENS:
+        widest, unknown = LIVE_TOKENS[key]
+        value = data(key) if data else None
+        return _char_codes((value or unknown).ljust(len(widest))[:len(widest)])
     for i, g in enumerate(glyphs[:SLOTS]):
         if g.name == key:
             return [GLYPH_BASE + i]
@@ -216,7 +236,8 @@ def _token(name: str, glyphs: list[Glyph], now: datetime | None) -> list[int] | 
 
 
 def cell_count(text: str, glyphs: list[Glyph]) -> int:
-    return len(cells(text, glyphs, datetime(2026, 1, 1, 12, 0)))
+    """Cells the row needs, counting live values at their widest."""
+    return len(cells(text, glyphs, datetime(2026, 1, 1, 12, 0), _sample_data))
 
 
 def _place(row: list[int], align: str) -> list[int]:
@@ -366,10 +387,12 @@ def _then_frame(effect: str, rows: list[list[int]], t: float, step: int) -> tupl
     return view, True
 
 
-def render(design: Design, t_ms: float, *, now: datetime | None = None, min_step_ms: int = 100) -> Frame:
-    """The frame `t_ms` milliseconds after the design started playing."""
+def render(design: Design, t_ms: float, *, now: datetime | None = None, min_step_ms: int = 100,
+           data=None) -> Frame:
+    """The frame `t_ms` milliseconds after the design started playing. `data(key)` gives
+    the live tokens (core.live.LiveData.get); without it they show as unknown."""
     step = step_ms(design.speed, min_step_ms)
-    rows = [_place(cells(text, design.glyphs, now), design.align) for text in (design.row1, design.row2)]
+    rows = [_place(cells(text, design.glyphs, now, data), design.align) for text in (design.row1, design.row2)]
     view = _view(rows)
     entrance = enter_ms(design.enter, view, step)
     t = max(0.0, t_ms)
@@ -405,9 +428,10 @@ class Player:
     """A design being played. The preview and the LCD worker both ask it for the
     frame of 'now', so they stay in step. Swap `design` for a copy to change it."""
 
-    def __init__(self, design: Design, min_step_ms: int = 100, clock=time.monotonic):
+    def __init__(self, design: Design, min_step_ms: int = 100, clock=time.monotonic, data=None):
         self.design = design
         self.min_step_ms = min_step_ms
+        self.data = data          # live tokens: key -> text or None
         self._clock = clock
         self.started = clock()
 
@@ -418,7 +442,7 @@ class Player:
         return (self._clock() - self.started) * 1000
 
     def frame(self) -> Frame:
-        return render(self.design, self.elapsed_ms(), min_step_ms=self.min_step_ms)
+        return render(self.design, self.elapsed_ms(), min_step_ms=self.min_step_ms, data=self.data)
 
 
 # ---------------------------------------------------------------- storage
@@ -432,26 +456,46 @@ def default_designs() -> list[Design]:
         Design("Clock", "{time}", "{date}", align="center", enter="appear", then="stay", speed=5),
         Design("Alert", "{bell} Heads up {bell}", "Check the news", align="center", enter="wipe",
                then="flash", speed=4),
+        Design("Phone & PC", "{battery} Phone {phone_bat} {phone_chg}", "{down}{net_down}  {up}{net_up}",
+               align="center", enter="appear", then="stay", speed=5,
+               glyphs=[Glyph("battery", list(PRESET_BY_NAME["battery"].a)),   # still: "chg" says charging
+                       *_preset_glyphs("down", "up", "heart", "smile", "note", "star", "check")]),
     ]
 
 
+def _preset_glyphs(*names: str) -> list[Glyph]:
+    return [Glyph.from_json(PRESET_BY_NAME[n].to_json()) for n in names]
+
+
+# Built-ins of the first version, which saved files without "builtins_seen".
+_FIRST_BUILTINS = ["Hello", "Love note", "Chomp", "Clock", "Alert"]
+
+
 def load_designs(path: Path) -> list[Design]:
+    """Saved designs, plus any built-in added since the file was saved (one you deleted
+    stays deleted: the file remembers which built-ins it has already offered)."""
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
         designs = [Design.from_json(d) for d in data.get("designs", [])]
+        seen = set(data.get("builtins_seen", _FIRST_BUILTINS))
     except FileNotFoundError:
         return default_designs()
     except (ValueError, OSError, AttributeError, TypeError):
         return default_designs()
-    return designs or default_designs()
+    if not designs:
+        return default_designs()
+    names = {d.name for d in designs}
+    designs += [d for d in default_designs() if d.name not in seen and d.name not in names]
+    return designs
 
 
 def save_designs(path: Path, designs: list[Design], current: str = "") -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps({"current": current, "designs": [d.to_json() for d in designs]}, indent=2) + "\n",
-                   encoding="utf-8")
+    body = {"current": current, "builtins_seen": [d.name for d in default_designs()],
+            "designs": [d.to_json() for d in designs]}
+    tmp.write_text(json.dumps(body, indent=2) + "\n", encoding="utf-8")
     tmp.replace(path)
 
 

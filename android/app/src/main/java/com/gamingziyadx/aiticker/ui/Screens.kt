@@ -207,6 +207,27 @@ fun SettingsScreen(vm: MainViewModel, onFeedHealth: () -> Unit) {
             )
         }
 
+        item { SectionTitle("PC LCD") }
+        item {
+            val last = if (s.lastBatteryLevel < 0) "Not sent yet." else {
+                val at = java.time.Instant.ofEpochMilli(s.lastBatteryAt).atZone(java.time.ZoneId.systemDefault())
+                "Last sent: ${s.lastBatteryLevel}%${if (s.lastBatteryCharging) " charging" else ""} at " +
+                    java.time.format.DateTimeFormatter.ofPattern("HH:mm").format(at) + "."
+            }
+            SwitchRow(
+                "Send battery level to the PC",
+                "Shown by the LCD Studio. Sent through ntfy.sh with each background check" +
+                    (if (s.wifiOnly) ", so only on Wi-Fi" else "") + ". $last",
+                s.shareBattery,
+                onChange = vm::setShareBattery,
+            )
+        }
+        if (s.shareBattery) item {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)) {
+                OutlinedButton(onClick = { vm.reportBattery(force = true) }) { Text("Send now") }
+            }
+        }
+
         item { SectionTitle("Hacker News") }
         item {
             val points = s.hnMinPoints ?: hnDefault

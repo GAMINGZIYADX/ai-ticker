@@ -30,6 +30,9 @@ DEFAULTS: dict = {
         "ntfy": "Phone push via ntfy.sh. Will default to off once the Android app handles notifications.",
         "lcd": "port empty = auto-detect the Uno (CH340). Page/countdown timings are sent to the Uno when it connects. "
                "studio_min_step_ms = fastest LCD Studio animation step (blue LCDs smear when text moves faster).",
+        "phone": "LCD Studio {phone_bat}/{phone_chg}: the Android app publishes its battery to ntfy_topic "
+                 "(on the ntfy server above, independent of ntfy.enabled); polled every poll_seconds; "
+                 "older than stale_minutes shows as --%.",
         "catchup": "After startup, if at least min_items arrived while the PC was off, the LCD shows lcd_text once, then the newest lcd_max_items of them.",
         "muted_companies": "Companies hidden from the widget and the LCD and never pushed (right-click the widget > Mute company).",
         "feeds_path": "Empty = feeds.json from the repo (or the copy bundled in AI Ticker.exe).",
@@ -66,6 +69,11 @@ DEFAULTS: dict = {
         "countdown_from": 3,
         "countdown_step_ms": 1000,
         "studio_min_step_ms": 100,
+    },
+    "phone": {
+        "ntfy_topic": "ai-news-xxxxxxxx-phone",   # must match the Android app (BatteryReporter.DEFAULT_TOPIC)
+        "poll_seconds": 90,
+        "stale_minutes": 360,
     },
     "catchup": {
         "min_items": 2,

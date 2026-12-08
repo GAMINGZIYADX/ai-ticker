@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -28,6 +29,11 @@ data class AppSettings(
     val maxItems: Int = 2000,
     val lastSyncAt: String? = null,                  // last successful sync (ISO UTC)
     val lastSyncError: String? = null,
+    val shareBattery: Boolean = true,                // battery level -> the PC's LCD (BatteryReporter)
+    val batteryTopic: String = BatteryReporter.DEFAULT_TOPIC,
+    val lastBatteryLevel: Int = -1,                  // last level sent, -1 = never
+    val lastBatteryCharging: Boolean = false,
+    val lastBatteryAt: Long = 0,                     // epoch ms
 ) {
     fun inQuietHours(hour: Int): Boolean = quietHours && when {
         quietStartHour == quietEndHour -> false
@@ -56,6 +62,11 @@ class SettingsRepository(private val context: Context) {
         val maxItems = intPreferencesKey("max_items")
         val lastSync = stringPreferencesKey("last_sync_at")
         val lastError = stringPreferencesKey("last_sync_error")
+        val shareBattery = booleanPreferencesKey("share_battery")
+        val batteryTopic = stringPreferencesKey("battery_topic")
+        val batteryLevel = intPreferencesKey("last_battery_level")
+        val batteryCharging = booleanPreferencesKey("last_battery_charging")
+        val batteryAt = longPreferencesKey("last_battery_at")
     }
 
     val flow: Flow<AppSettings> = context.dataStore.data.map(::read)
@@ -77,6 +88,11 @@ class SettingsRepository(private val context: Context) {
             maxItems = p[K.maxItems] ?: d.maxItems,
             lastSyncAt = p[K.lastSync],
             lastSyncError = p[K.lastError],
+            shareBattery = p[K.shareBattery] ?: d.shareBattery,
+            batteryTopic = p[K.batteryTopic] ?: d.batteryTopic,
+            lastBatteryLevel = p[K.batteryLevel] ?: d.lastBatteryLevel,
+            lastBatteryCharging = p[K.batteryCharging] ?: d.lastBatteryCharging,
+            lastBatteryAt = p[K.batteryAt] ?: d.lastBatteryAt,
         )
     }
 
@@ -100,6 +116,14 @@ class SettingsRepository(private val context: Context) {
     suspend fun setQuietEnd(h: Int) = context.dataStore.edit { it[K.quietEnd] = h }
     suspend fun setRetentionDays(v: Int) = context.dataStore.edit { it[K.retention] = v }
     suspend fun setMaxItems(v: Int) = context.dataStore.edit { it[K.maxItems] = v }
+
+    suspend fun setShareBattery(v: Boolean) = context.dataStore.edit { it[K.shareBattery] = v }
+
+    suspend fun recordBattery(level: Int, charging: Boolean, at: Long) = context.dataStore.edit {
+        it[K.batteryLevel] = level
+        it[K.batteryCharging] = charging
+        it[K.batteryAt] = at
+    }
 
     suspend fun recordSync(at: String?, error: String?) = context.dataStore.edit {
         if (at != null) it[K.lastSync] = at
