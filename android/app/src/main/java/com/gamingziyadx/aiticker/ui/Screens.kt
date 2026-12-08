@@ -214,15 +214,18 @@ fun SettingsScreen(vm: MainViewModel, onFeedHealth: () -> Unit) {
                 "Last sent: ${s.lastBatteryLevel}%${if (s.lastBatteryCharging) " charging" else ""} at " +
                     java.time.format.DateTimeFormatter.ofPattern("HH:mm").format(at) + "."
             }
+            val noTopic = s.batteryTopic.isBlank()
             SwitchRow(
                 "Send battery level to the PC",
-                "Shown by the LCD Studio. Sent through ntfy.sh with each background check" +
-                    (if (s.wifiOnly) ", so only on Wi-Fi" else "") + ". $last",
-                s.shareBattery,
+                if (noTopic) "Needs a topic: set aiticker.phoneTopic in android/local.properties and rebuild." else
+                    "Shown by the LCD Studio. Sent through ntfy.sh with each background check" +
+                        (if (s.wifiOnly) ", so only on Wi-Fi" else "") + ". $last",
+                s.shareBattery && !noTopic,
+                enabled = !noTopic,
                 onChange = vm::setShareBattery,
             )
         }
-        if (s.shareBattery) item {
+        if (s.shareBattery && s.batteryTopic.isNotBlank()) item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)) {
                 OutlinedButton(onClick = { vm.reportBattery(force = true) }) { Text("Send now") }
             }

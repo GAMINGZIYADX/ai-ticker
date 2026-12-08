@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
 import androidx.core.content.ContextCompat
+import com.gamingziyadx.aiticker.BuildConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -24,7 +25,9 @@ import java.io.IOException
  * The PC polls the same topic (config.json phone.ntfy_topic).
  */
 object BatteryReporter {
-    const val DEFAULT_TOPIC = "ai-news-xxxxxxxx-phone"
+    /** aiticker.phoneTopic from android/local.properties (kept out of git: the topic is the
+     *  password). Empty: the app has nowhere to send the battery and the switch is off. */
+    val DEFAULT_TOPIC: String = BuildConfig.PHONE_TOPIC
     private const val SERVER = "https://ntfy.sh/"
     /** Unchanged values are re-sent at most this often, so the PC knows the phone is still there. */
     const val HEARTBEAT_MS = 60 * 60_000L
@@ -61,7 +64,7 @@ object BatteryReporter {
                        plugged: Boolean? = null) {
         sending.withLock {
             val s = settings.current()
-            if (!s.shareBattery) return@withLock
+            if (!s.shareBattery || s.batteryTopic.isBlank()) return@withLock
             val (level, readCharging) = read(context) ?: return@withLock
             val charging = plugged ?: readCharging
             val now = System.currentTimeMillis()
@@ -88,7 +91,7 @@ object BatteryReporter {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context, intent: Intent) {
                 // The broadcast says what happened. The sticky battery snapshot that read() uses is
-                // updated after it, so reading it here still gives the old plug state (seen on some phones).
+                // updated after it, so reading it here still gives the old plug state (seen on real phones).
                 val plugged = intent.action == Intent.ACTION_POWER_CONNECTED
                 scope.launch { runCatching { report(c.applicationContext, http(), settings, plugged = plugged) } }
             }

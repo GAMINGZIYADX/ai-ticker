@@ -27,12 +27,14 @@ DEFAULTS: dict = {
         "retain_days": "Items published longer ago than this are deleted, and never stored in the first place.",
         "db_path / log_dir": "Empty = default (%APPDATA%\\AITicker\\news.db, core\\logs when run from source).",
         "fetch": "workers = feeds fetched in parallel; timeout_seconds = per HTTP request; deadline_seconds = hard limit per feed.",
-        "ntfy": "Phone push via ntfy.sh. Will default to off once the Android app handles notifications.",
+        "ntfy": "Optional phone push via ntfy.sh (the Android app notifies by itself, so this is off by default). "
+                "topic: pick a long random name; anyone who knows it can read and post to it.",
         "lcd": "port empty = auto-detect the Uno (CH340). Page/countdown timings are sent to the Uno when it connects. "
                "studio_min_step_ms = fastest LCD Studio animation step (blue LCDs smear when text moves faster).",
         "phone": "LCD Studio {phone_bat}/{phone_chg}: the Android app publishes its battery to ntfy_topic "
                  "(on the ntfy server above, independent of ntfy.enabled); polled every poll_seconds; "
-                 "older than stale_minutes shows as --%.",
+                 "older than stale_minutes shows as --%. Use another random name than ntfy.topic, and put "
+                 "the same one in android/local.properties as aiticker.phoneTopic.",
         "rates": "LCD Studio currencies ({USD>EUR}, {BTC>USD}): rates from url ({base} = the currency converted from), "
                  "fetched every poll_seconds for each currency on screen, stopped after idle_minutes off screen; "
                  "older than stale_minutes shows as --.",
@@ -53,9 +55,9 @@ DEFAULTS: dict = {
         "deadline_seconds": 45,
     },
     "ntfy": {
-        "enabled": True,
+        "enabled": False,
         "server": "https://ntfy.sh/",
-        "topic": "ai-news-xxxxxxxx",
+        "topic": "",   # your own random name: the topic is the password
         "max_per_poll": 8,
     },
     "lcd": {
@@ -74,7 +76,7 @@ DEFAULTS: dict = {
         "studio_min_step_ms": 100,
     },
     "phone": {
-        "ntfy_topic": "ai-news-xxxxxxxx-phone",   # must match the Android app (BatteryReporter.DEFAULT_TOPIC)
+        "ntfy_topic": "",   # = aiticker.phoneTopic in android/local.properties (empty: no phone battery)
         "poll_seconds": 30,
         "stale_minutes": 360,
     },

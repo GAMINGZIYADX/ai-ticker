@@ -27,6 +27,9 @@ class Engine:
         self.config = config
         self.db_path = Path(db_path) if db_path else settings_mod.db_path(settings)
         self.use_ntfy = settings.ntfy.enabled if use_ntfy is None else use_ntfy
+        if self.use_ntfy and not settings.ntfy.topic:
+            log.warning("ntfy is on but ntfy.topic is empty in config.json: no phone pushes")
+            self.use_ntfy = False
         self.use_lcd = settings.lcd.enabled if use_lcd is None else use_lcd
         self.fetcher = sources.Fetcher(config)
         self.stop_event = threading.Event()

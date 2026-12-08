@@ -40,7 +40,7 @@ class Cells(unittest.TestCase):
         self.assertEqual(st.cells("{time} {date}", glyphs, NOW), [ord(c) for c in "21:05 Tue 08 Dec"])
 
     def test_cell_count(self):
-        self.assertEqual(st.cell_count("I love you {heart}", st.default_glyphs()), 14)
+        self.assertEqual(st.cell_count("Hello there {heart}", st.default_glyphs()), 13)
 
 
 class Render(unittest.TestCase):
@@ -233,12 +233,12 @@ class Render(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / "lcd_studio.json"
             # a file from the first version: the user deleted "Chomp", has no "builtins_seen"
-            old = [d.to_json() for d in st.default_designs() if d.name in ("Hello", "Love note")]
+            old = [d.to_json() for d in st.default_designs() if d.name in ("Hello", "Clock")]
             path.write_text(json.dumps({"current": "Hello", "designs": old}), encoding="utf-8")
             names = [d.name for d in st.load_designs(path)]
-            self.assertEqual(names, ["Hello", "Love note", "Phone & PC", "Money"])   # Chomp stays deleted
+            self.assertEqual(names, ["Hello", "Clock", "Phone & PC", "Money"])   # Chomp stays deleted
             st.save_designs(path, [d for d in st.load_designs(path) if d.name != "Phone & PC"])
-            self.assertEqual([d.name for d in st.load_designs(path)], ["Hello", "Love note", "Money"])
+            self.assertEqual([d.name for d in st.load_designs(path)], ["Hello", "Clock", "Money"])
 
     def test_money_design(self):
         money = next(d for d in st.default_designs() if d.name == "Money")
@@ -259,7 +259,7 @@ class Render(unittest.TestCase):
     def test_storage(self):
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / "lcd_studio.json"
-            self.assertEqual([d.name for d in st.load_designs(path)][:2], ["Hello", "Love note"])
+            self.assertEqual([d.name for d in st.load_designs(path)][:2], ["Hello", "Chomp"])
             st.save_designs(path, [design(name="mine", row1="x")], current="mine")
             self.assertEqual([d.name for d in st.load_designs(path)], ["mine"])
             self.assertEqual(st.current_name(path), "mine")

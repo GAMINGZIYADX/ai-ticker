@@ -42,8 +42,11 @@ class SettingsDialog(QDialog):
         self.lcd_on = QCheckBox("Send headlines to the Uno LCD (needs a restart)")
         self.lcd_on.setChecked(bool(lcd.enabled))
         self.lcd_page = _spin(500, 20000, lcd.page_ms, " ms")
-        self.ntfy_on = QCheckBox(f"Push to ntfy topic '{settings.ntfy.topic}'")
-        self.ntfy_on.setChecked(bool(settings.ntfy.enabled))
+        topic = settings.ntfy.topic
+        self.ntfy_on = QCheckBox(f"Push to ntfy topic '{topic}'" if topic else
+                                 "Push to ntfy (first set ntfy.topic in config.json)")
+        self.ntfy_on.setChecked(bool(settings.ntfy.enabled and topic))
+        self.ntfy_on.setEnabled(bool(topic))
 
         general = QFormLayout()
         general.addRow(self.autostart)

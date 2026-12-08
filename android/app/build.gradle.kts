@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -31,6 +33,13 @@ androidComponents {
     }
 }
 
+/** The ntfy topic the phone's battery goes to, = phone.ntfy_topic in the PC's config.json.
+ *  Read from local.properties (aiticker.phoneTopic=...), never committed: the topic is the password. */
+val phoneTopic: String = Properties().run {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+    getProperty("aiticker.phoneTopic", "").trim()
+}.also { require(it.matches(Regex("[-_A-Za-z0-9]{0,64}"))) { "aiticker.phoneTopic: letters, digits, - and _ only" } }
+
 android {
     namespace = "com.gamingziyadx.aiticker"
     compileSdk {
@@ -43,10 +52,12 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
+        buildConfigField("String", "PHONE_TOPIC", "\"$phoneTopic\"")
     }
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     compileOptions {

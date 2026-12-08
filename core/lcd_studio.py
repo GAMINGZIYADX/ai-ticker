@@ -538,8 +538,6 @@ def default_designs() -> list[Design]:
     return [
         Design("Hello", "Hello {smile}", "LCD Studio {heart}", align="center", enter="type",
                then="stay", speed=5, replay_s=10),
-        Design("Love note", "I love you", "{heart}  {heart}  {heart}", align="center",
-               enter="decode", then="stay", speed=5, replay_s=15),
         Design("Chomp", "{pacman} . . . {ghost}", "", align="left", enter="appear", then="bounce", speed=4),
         Design("Clock", "{time}", "{date}", align="center", enter="appear", then="stay", speed=5),
         Design("Alert", "{bell} Heads up {bell}", "Check the news", align="center", enter="wipe",
@@ -558,7 +556,7 @@ def _preset_glyphs(*names: str) -> list[Glyph]:
     return [Glyph.from_json(PRESET_BY_NAME[n].to_json()) for n in names]
 
 
-# Built-ins of the first version, which saved files without "builtins_seen".
+# Built-ins of the first version, which saved files without "builtins_seen" (one was retired since).
 _FIRST_BUILTINS = ["Hello", "Love note", "Chomp", "Clock", "Alert"]
 
 

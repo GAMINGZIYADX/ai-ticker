@@ -35,6 +35,9 @@ android/app/src/main/assets/feeds.json
 # Arduino build output
 firmware/**/build/
 
+# The build brief: kept locally, not published
+PLAN.md
+
 # OS / editor
 .DS_Store
 Thumbs.db
