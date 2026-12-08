@@ -197,7 +197,7 @@ def _char_codes(text: str) -> list[int]:
 # In a value, BOLT is the lightning-bolt icon (see bolt_slot).
 BOLT = "⚡"
 LIVE_TOKENS = {
-    "phone_bat": (6, BOLT + "+100%", "--%", "right"),   # 76%, or bolt+76% while charging
+    "phone_bat": (6, BOLT + "+100%", "--%", "left"),    # 76%, or bolt+76% while charging
     "phone_chg": (3, "chg", "", "left"),                # older designs: "chg" while charging
     "net_down": (5, "12.3M", "   --", "left"),          # PC download rate, bits per second
     "net_up": (5, "12.3M", "   --", "left"),            # PC upload rate
@@ -278,6 +278,23 @@ def bolt_slot(design: "Design") -> int | None:
 
 
 TOKEN_PHONE_BAT = re.compile(r"\{phone_bat\}", re.IGNORECASE)
+
+
+LIVE_ICONS = ("battery", "down", "up", "bolt")   # labels of live values: never given away
+
+
+def ensure_icon(design: "Design", name: str) -> int | None:
+    """Make sure the design has the ready-made icon `name` (as a still drawing): returns its
+    slot, putting it in the last slot the text doesn't use if needed. None if all are in use."""
+    names = [g.name for g in design.glyphs[:SLOTS]]
+    if name in names:
+        return names.index(name)
+    used = _slots_in_text(design)
+    free = [i for i in range(SLOTS) if i not in used and names[i] not in LIVE_ICONS]
+    if not free:
+        return None
+    design.glyphs[free[-1]] = Glyph(name, list(PRESET_BY_NAME[name].a))
+    return free[-1]
 
 
 def _place(row: list[int], align: str) -> list[int]:

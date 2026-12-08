@@ -460,17 +460,18 @@ class StudioWindow(QWidget):
         live_row = QHBoxLayout()
         live_row.setSpacing(4)
         self.live_buttons: dict[str, QPushButton] = {}
-        for label, token, tip in (
-                ("Time", "time", "The PC's clock, 21:05"),
-                ("Date", "date", "Today, Tue 08 Dec"),
-                ("Phone battery", "phone_bat", "Your phone's battery: 76%, or a lightning bolt and +76% "
-                                               "while it charges"),
-                ("Download", "net_down", "What the PC downloads right now, in bits per second"),
-                ("Upload", "net_up", "What the PC uploads right now, in bits per second")):
+        for label, token, icon, tip in (
+                ("Time", "time", None, "The PC's clock, 21:05"),
+                ("Date", "date", None, "Today, Tue 08 Dec"),
+                ("Phone battery", "phone_bat", "battery", "Your phone's battery: 76%, or a lightning bolt "
+                                                          "and +76% while it charges"),
+                ("Download", "net_down", "down", "What the PC downloads right now, in bits per second"),
+                ("Upload", "net_up", "up", "What the PC uploads right now, in bits per second")):
             button = QPushButton(label)
             button.setFocusPolicy(Qt.NoFocus)
-            button.setToolTip(f"Insert {{{token}}}: {tip}")
-            button.clicked.connect(lambda _checked=False, t=token: self._insert("{" + t + "}"))
+            with_icon = f" with the {icon} icon in front" if icon else ""
+            button.setToolTip(f"Insert {{{token}}}{with_icon}. {tip}")
+            button.clicked.connect(lambda _checked=False, t=token, i=icon: self._insert_live(t, i))
             self.live_buttons[token] = button
             live_row.addWidget(button)
         live_row.addStretch(1)
@@ -655,6 +656,13 @@ class StudioWindow(QWidget):
         edit = self._last_row or self.rows[0]
         edit.insert(text)
         edit.setFocus()
+
+    def _insert_live(self, token: str, icon: str | None) -> None:
+        """A live value, labelled with its icon (added to the design's icons if it lacks it)."""
+        if icon and st.ensure_icon(self.current, icon) is not None:
+            self._insert("{" + icon + "}{" + token + "}")
+        else:
+            self._insert("{" + token + "}")
 
     def _edit_glyph(self, slot: int) -> None:
         glyph = self.current.glyphs[slot]

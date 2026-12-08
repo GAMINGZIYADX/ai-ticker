@@ -175,21 +175,30 @@ class Render(unittest.TestCase):
         self.assertEqual(text(f, 0), "P   |" + " " * 11)
 
     def test_battery_with_charging_bolt(self):
-        """{phone_bat}: '76%' normally, bolt + '+76%' while charging; the number never moves."""
+        """{phone_bat}: '76%' normally, bolt + '+76%' while charging, in 6 cells."""
         d = design(row1="P{phone_bat}|")                 # no icon named bolt, no icon in the text
         charging = st.render(d, 0, data={"phone_bat": st.BOLT + "+76%"}.get)
-        self.assertEqual(charging.row(0)[:8], b"P \x17+76%|")             # bolt borrows the free slot 8
+        self.assertEqual(charging.row(0)[:8], b"P\x17+76% |")             # bolt borrows the free slot 8
         self.assertEqual(charging.glyphs[7], tuple(st.PRESET_BY_NAME["bolt"].a))
-        self.assertEqual(text(st.render(d, 0, data={"phone_bat": "76%"}.get), 0)[:8], "P   76%|")
-        self.assertEqual(text(st.render(d, 0, data={"phone_bat": "100%"}.get), 0)[:8], "P  100%|")
-        self.assertEqual(text(st.render(d, 0), 0)[:8], "P   --%|")       # unknown
+        self.assertEqual(text(st.render(d, 0, data={"phone_bat": "76%"}.get), 0)[:8], "P76%   |")
+        self.assertEqual(text(st.render(d, 0, data={"phone_bat": "100%"}.get), 0)[:8], "P100%  |")
+        self.assertEqual(text(st.render(d, 0), 0)[:8], "P--%   |")       # unknown
         full = design(row1="{1}{2}{3}{4}{5}{6}{7}{8}{phone_bat}")          # every slot in use: '+' only
-        self.assertEqual(st.render(full, 0, data={"phone_bat": st.BOLT + "+76%"}.get).row(0)[8:14], b"  +76%")
+        self.assertEqual(st.render(full, 0, data={"phone_bat": st.BOLT + "+76%"}.get).row(0)[8:14], b"+76%  ")
         own = design(row1="{phone_bat}")
         own.glyphs[2] = st.Glyph("bolt", [1] * 8)                          # the user's own bolt drawing
         f = st.render(own, 0, data={"phone_bat": st.BOLT + "+5%"}.get)
-        self.assertEqual(f.row(0)[:6], b"  \x12+5%")
+        self.assertEqual(f.row(0)[:6], b"\x12+5%  ")
         self.assertEqual(f.glyphs[2], (1,) * 8)
+
+    def test_ensure_icon_takes_an_unused_slot(self):
+        d = design(row1="{heart} {phone_bat}", row2="{8}")            # slots 1 and 8 are in the text
+        self.assertEqual(st.ensure_icon(d, "battery"), 6)             # the last free one
+        self.assertEqual((d.glyphs[6].name, d.glyphs[6].b), ("battery", None))   # still, not blinking
+        self.assertEqual(st.ensure_icon(d, "battery"), 6)             # already there: unchanged
+        self.assertEqual(st.ensure_icon(d, "down"), 5)
+        full = design(row1="{1}{2}{3}{4}{5}{6}{7}{8}")
+        self.assertIsNone(st.ensure_icon(full, "up"))
 
     def test_counter_uses_the_widest_values(self):
         glyphs = st.default_glyphs()
