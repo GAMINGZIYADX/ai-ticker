@@ -17,6 +17,7 @@ data class Entry(
     val guid: String?,
     val published: Instant?,
     val company: String,
+    val image: String? = null,   // article photo, Android only (not part of the PC parity checks)
 ) {
     val id: String get() = Urls.itemId(link, guid, title)
 }
@@ -33,8 +34,14 @@ object FeedParser {
     private const val ATOM = "http://www.w3.org/2005/Atom"
     private const val DC = "http://purl.org/dc/elements/1.1/"
     private const val RSS1 = "http://purl.org/rss/1.0/"
+    private const val MEDIA = "http://search.yahoo.com/mrss/"
+    private const val CONTENT = "http://purl.org/rss/1.0/modules/content/"
+    private val IMG = Regex("<img\\b[^>]*?\\bsrc\\s*=\\s*[\"']([^\"']+)[\"'][^>]*>", RegexOption.IGNORE_CASE)
+    private val TINY = Regex("\\b(?:width|height)\\s*=\\s*[\"']?1[\"'\\s/>]", RegexOption.IGNORE_CASE)
 
     private class Raw {
+        var image: String? = null       // media:content / media:thumbnail / image enclosure
+        var htmlImage: String? = null   // first <img> in description / content
         var title: String? = null
         var titleType = "text"
         var link: String? = null
@@ -75,10 +82,35 @@ object FeedParser {
             val event = parser.next()
             if (event == XmlPullParser.END_DOCUMENT) break
             if (event == XmlPullParser.END_TAG && parser.depth == depth) break
+            // media:content / media:thumbnail can sit inside media:group, so accept them at any depth
+            if (event == XmlPullParser.START_TAG && parser.namespace == MEDIA &&
+                (parser.name == "content" || parser.name == "thumbnail")) {
+                val url = parser.getAttributeValue(null, "url")
+                val type = parser.getAttributeValue(null, "type").orEmpty()
+                val medium = parser.getAttributeValue(null, "medium").orEmpty()
+                val looksImage = parser.name == "thumbnail" || medium == "image" || type.startsWith("image/") ||
+                    (medium.isEmpty() && type.isEmpty() && url?.substringBefore('?')?.lowercase()
+                        ?.let { u -> listOf(".jpg", ".jpeg", ".png", ".webp", ".gif").any { u.endsWith(it) } } == true)
+                if (raw.image == null && url != null && url.startsWith("http") && looksImage) raw.image = url
+                continue
+            }
             if (event != XmlPullParser.START_TAG || parser.depth != depth + 1) continue
             val name = parser.name
             val ns = parser.namespace ?: ""
             when {
+                name == "group" && ns == MEDIA -> Unit   // read its children (handled above)
+                name == "enclosure" && isCore(ns) -> {
+                    val url = parser.getAttributeValue(null, "url")
+                    if (raw.image == null && url != null && parser.getAttributeValue(null, "type").orEmpty().startsWith("image/")) {
+                        raw.image = url
+                    }
+                    skip(parser)
+                }
+                (name == "description" && isCore(ns)) || (name == "encoded" && ns == CONTENT) ||
+                    ((name == "content" || name == "summary") && ns == ATOM) -> {
+                    val html = readText(parser)
+                    if (raw.htmlImage == null) raw.htmlImage = firstImage(html)
+                }
                 name == "title" && isCore(ns) -> {
                     raw.titleType = parser.getAttributeValue(null, "type") ?: "text"
                     raw.title = readText(parser)
@@ -86,6 +118,8 @@ object FeedParser {
                 name == "link" && ns == ATOM -> {
                     val href = parser.getAttributeValue(null, "href")
                     val rel = parser.getAttributeValue(null, "rel") ?: "alternate"
+                    if (rel == "enclosure" && href != null && raw.image == null &&
+                        parser.getAttributeValue(null, "type").orEmpty().startsWith("image/")) raw.image = href
                     if (href != null && rel == "alternate" && raw.link == null) raw.link = href
                     else if (href != null && raw.altLink == null) raw.altLink = href
                     skip(parser)
@@ -118,7 +152,17 @@ object FeedParser {
             guid = raw.guid?.takeIf { it.isNotEmpty() },
             published = Dates.parse(raw.published) ?: Dates.parse(raw.updated),
             company = company,
+            image = (raw.image ?: raw.htmlImage)?.let { Html.decode(it.trim()) },
         )
+    }
+
+    /** First real <img> in an HTML snippet (skips 1x1 tracking pixels). */
+    fun firstImage(html: String): String? {
+        if ("<img" !in html && "<IMG" !in html) return null
+        return IMG.findAll(html)
+            .filterNot { TINY.containsMatchIn(it.value) }
+            .map { it.groupValues[1] }
+            .firstOrNull { it.startsWith("http") }
     }
 
     /** Text content of the current element, including the text of nested elements (xhtml titles). */
@@ -249,6 +293,7 @@ object ApiParsers {
                 guid = repo,
                 published = created.takeIf { it.isNotEmpty() }?.let { Iso.parse(it) },
                 company = company,
+                image = "https://cdn-thumbnails.huggingface.co/social-thumbnails/models/$repo.png",
             )
         }
         return out

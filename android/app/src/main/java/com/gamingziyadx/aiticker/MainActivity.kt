@@ -3,7 +3,23 @@ package com.gamingziyadx.aiticker
 import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.gamingziyadx.aiticker.ui.Ink
+import com.gamingziyadx.aiticker.ui.InkMuted
+import com.gamingziyadx.aiticker.ui.NewsRed
+import com.gamingziyadx.aiticker.ui.Rule
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -57,7 +73,10 @@ class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(   // white app: dark status/navigation bar icons
+            statusBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+        )
         setContent {
             AiTickerTheme {
                 var tab by rememberSaveable { mutableStateOf(Tab.Feed) }
@@ -75,8 +94,12 @@ class MainActivity : ComponentActivity() {
                     topBar = {
                         CenterAlignedTopAppBar(
                             title = {
-                                Text(if (feedHealth) "FEED HEALTH" else "AI TICKER", fontFamily = Vt323, fontSize = 30.sp,
-                                    color = MaterialTheme.colorScheme.primary)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(Modifier.size(14.dp).background(NewsRed))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(if (feedHealth) "FEED HEALTH" else "AI TICKER", fontWeight = FontWeight.Black,
+                                        fontSize = 22.sp, letterSpacing = 1.sp, color = Ink)
+                                }
                             },
                             navigationIcon = {
                                 if (feedHealth) IconButton(onClick = { feedHealth = false }) {
@@ -88,14 +111,21 @@ class MainActivity : ComponentActivity() {
                         )
                     },
                     bottomBar = {
-                        if (!feedHealth) NavigationBar {
-                            Tab.entries.forEach { t ->
-                                NavigationBarItem(
-                                    selected = tab == t,
-                                    onClick = { tab = t },
-                                    icon = { Icon(t.icon, contentDescription = t.label) },
-                                    label = { Text(t.label) },
-                                )
+                        if (!feedHealth) Column {
+                            HorizontalDivider(color = Rule)
+                            NavigationBar(containerColor = MaterialTheme.colorScheme.background) {
+                                Tab.entries.forEach { t ->
+                                    NavigationBarItem(
+                                        selected = tab == t,
+                                        onClick = { tab = t },
+                                        icon = { Icon(t.icon, contentDescription = t.label) },
+                                        label = { Text(t.label, fontWeight = FontWeight.SemiBold) },
+                                        colors = NavigationBarItemDefaults.colors(
+                                            selectedIconColor = NewsRed, selectedTextColor = Ink,
+                                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                            unselectedIconColor = InkMuted, unselectedTextColor = InkMuted),
+                                    )
+                                }
                             }
                         }
                     },

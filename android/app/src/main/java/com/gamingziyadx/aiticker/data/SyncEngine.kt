@@ -109,8 +109,9 @@ class SyncEngine(
                         feed.notify == NotifyLevel.NONE -> 3
                         else -> 0
                     },
+                    imageUrl = e.image,
                 )) != -1L
-                if (inserted) added++
+                if (inserted) added++ else if (e.image != null) items.setImageIfMissing(id, e.image)
             }
             if (seeding) seeded++ else newTotal += added
             feeds.upsert(state.copy(

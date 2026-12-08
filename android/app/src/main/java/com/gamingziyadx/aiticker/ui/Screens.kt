@@ -50,6 +50,7 @@ fun FeedScreen(vm: MainViewModel) {
     val context = LocalContext.current
     val items by vm.feed.collectAsStateWithLifecycle()
     val chips by vm.chipCompanies.collectAsStateWithLifecycle()
+    // (layout: LATEST ticker strip, status, cards, section tabs, lead story, story list)
     val filter by vm.companyFilter.collectAsStateWithLifecycle()
     val syncing by vm.syncing.collectAsStateWithLifecycle()
     val online by vm.online.collectAsStateWithLifecycle()
@@ -58,18 +59,25 @@ fun FeedScreen(vm: MainViewModel) {
 
     PullToRefreshBox(isRefreshing = syncing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
-            item(key = "lcd") { LcdCard(vm.config, items.firstOrNull(), now) }
+            item(key = "ticker") { TickerStrip(items.firstOrNull()) }
             item(key = "status") { StatusLine(online, syncing, settings.lastSyncAt, settings.lastSyncError, now) }
             item(key = "perm") { NotificationPermissionCard() }
             item(key = "battery") { BatteryCard() }
-            item(key = "chips") { CompanyChips(vm.config, chips, filter) { vm.companyFilter.value = it } }
+            item(key = "tabs") { SectionTabs(vm.config, chips, filter) { vm.companyFilter.value = it } }
             if (items.isEmpty()) {
                 item(key = "empty") {
                     EmptyState(if (syncing) "Fetching news…" else "No headlines yet. Pull down to refresh.")
                 }
             }
-            items(items, key = { it.id }) { item ->
-                ItemRow(vm.config, item, now, onOpen = { vm.open(context, item) }, onStar = { vm.toggleStar(item) })
+            // Lead story: the newest item that has a photo (else simply the newest)
+            val lead = items.take(8).firstOrNull { !it.imageUrl.isNullOrEmpty() } ?: items.firstOrNull()
+            if (lead != null) {
+                item(key = "lead:" + lead.id) {
+                    LeadStory(vm.config, lead, now, onOpen = { vm.open(context, lead) }, onStar = { vm.toggleStar(lead) })
+                }
+            }
+            items(items.filter { it.id != lead?.id }, key = { it.id }) { item ->
+                StoryRow(vm.config, item, now, onOpen = { vm.open(context, item) }, onStar = { vm.toggleStar(item) })
             }
         }
     }
@@ -84,7 +92,7 @@ fun StarredScreen(vm: MainViewModel) {
     LazyColumn(Modifier.fillMaxSize()) {
         if (items.isEmpty()) item { EmptyState("Long-press a headline to star it.") }
         items(items, key = { it.id }) { item ->
-            ItemRow(vm.config, item, now, onOpen = { vm.open(context, item) }, onStar = { vm.toggleStar(item) })
+            StoryRow(vm.config, item, now, onOpen = { vm.open(context, item) }, onStar = { vm.toggleStar(item) })
         }
     }
 }
@@ -92,8 +100,9 @@ fun StarredScreen(vm: MainViewModel) {
 // -------------------------------------------------------------- Settings
 @Composable
 private fun SectionTitle(text: String) {
-    Text(text.uppercase(), fontFamily = Vt323, fontSize = 22.sp, color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 20.dp, top = 20.dp, bottom = 4.dp))
+    Text(text.uppercase(), fontWeight = androidx.compose.ui.text.font.FontWeight.Black, fontSize = 13.sp,
+        letterSpacing = 1.sp, color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 20.dp, top = 22.dp, bottom = 4.dp))
 }
 
 @Composable
@@ -137,7 +146,7 @@ private fun Stepper(title: String, value: String, subtitle: String? = null, onMi
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         SmallTextButton("−", onMinus)
-        Text(value, fontFamily = Vt323, fontSize = 24.sp, modifier = Modifier.width(64.dp),
+        Text(value, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.width(64.dp),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         SmallTextButton("+", onPlus)
     }

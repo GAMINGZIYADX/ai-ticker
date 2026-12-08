@@ -1,46 +1,71 @@
 package com.gamingziyadx.aiticker.ui
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.Typography
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import com.gamingziyadx.aiticker.R
 
+// Editorial "broadcast news" look: white pages, black headlines, one strong red accent.
+val NewsRed = Color(0xFFD50F25)
+val Ink = Color(0xFF111111)
+val InkMuted = Color(0xFF5E6168)
+val Rule = Color(0xFFE4E4E4)
+val Paper = Color(0xFFFFFFFF)
+val PaperAlt = Color(0xFFF4F4F5)
+
+// The hardware LCD, kept for the "LATEST" ticker strip.
 val LcdBlue = Color(0xFF1B3BFF)
 val LcdText = Color(0xFFEEF2FF)
 val LcdDim = Color(0xFFAFC0FF)
 
-/** VT323 (SIL OFL), bundled: headings and the brand. Headlines use the default font. */
+/** VT323 (SIL OFL), bundled: only the LCD ticker strip uses it. */
 val Vt323 = FontFamily(Font(R.font.vt323))
 
-private val DarkScheme = darkColorScheme(
-    primary = Color(0xFF8EA2FF),
-    onPrimary = Color(0xFF00105C),
-    primaryContainer = LcdBlue,
-    onPrimaryContainer = LcdText,
-    secondary = LcdDim,
-    onSecondary = Color(0xFF101830),
-    secondaryContainer = Color(0xFF26305A),
-    onSecondaryContainer = LcdText,
-    background = Color(0xFF0D1020),
-    onBackground = Color(0xFFE3E6F3),
-    surface = Color(0xFF0D1020),
-    onSurface = Color(0xFFE3E6F3),
-    surfaceVariant = Color(0xFF1C2238),
-    onSurfaceVariant = Color(0xFFB4BAD3),
-    surfaceContainer = Color(0xFF151A2E),
-    surfaceContainerHigh = Color(0xFF1C2238),
-    outline = Color(0xFF465074),
-    outlineVariant = Color(0xFF2B3350),
+private val NewsScheme = lightColorScheme(
+    primary = NewsRed,
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFFFE3E6),
+    onPrimaryContainer = Color(0xFF5C0010),
+    secondary = Ink,
+    onSecondary = Color.White,
+    secondaryContainer = PaperAlt,
+    onSecondaryContainer = Ink,
+    background = Paper,
+    onBackground = Ink,
+    surface = Paper,
+    onSurface = Ink,
+    surfaceVariant = PaperAlt,
+    onSurfaceVariant = InkMuted,
+    surfaceContainer = Paper,
+    surfaceContainerHigh = PaperAlt,
+    surfaceContainerLow = Paper,
+    outline = Color(0xFFBDBDBD),
+    outlineVariant = Rule,
+)
+
+private val NewsType = Typography(
+    headlineSmall = TextStyle(fontWeight = FontWeight.ExtraBold, fontSize = 25.sp, lineHeight = 30.sp, letterSpacing = (-0.3).sp),
+    titleMedium = TextStyle(fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 22.sp, letterSpacing = (-0.1).sp),
+    labelSmall = TextStyle(fontWeight = FontWeight.Bold, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.8.sp),
+    bodySmall = TextStyle(fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 16.sp),
 )
 
 @Composable
 fun AiTickerTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = DarkScheme, content = content)
+    MaterialTheme(colorScheme = NewsScheme, typography = NewsType, content = content)
 }
 
 /** Black or white text, whichever reads better on [bg]. */
 fun textOn(bg: Color): Color = if (bg.luminance() > 0.5f) Color(0xFF101010) else Color.White
+
+/** A company's brand color, darkened when it would be too pale as text on white. */
+fun labelColor(brand: Color): Color = if (brand.luminance() > 0.45f) lerp(brand, Ink, 0.55f) else brand

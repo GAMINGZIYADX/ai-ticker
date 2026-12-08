@@ -32,6 +32,8 @@ class LiveCorpusTest {
                 problems += "$url: Kotlin parser failed: $e"
                 continue
             }
+            val photos = actual.count { it.image != null }
+            println("  photos: $photos/${actual.size}  $url")
             if (actual.size != expected.length()) {
                 problems += "$url: ${actual.size} entries, Python ${expected.length()}"
                 continue

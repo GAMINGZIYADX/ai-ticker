@@ -1,6 +1,7 @@
 package com.gamingziyadx.aiticker.data
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -27,6 +28,7 @@ data class Item(
     val read: Boolean = false,
     val starred: Boolean = false,
     val notified: Int = 0,                 // 0 pending, 1 notified/seeded, 2 skipped, 3 never (feed notify = none)
+    val imageUrl: String? = null,          // article photo, if the feed has one (schema v2)
 )
 
 /** Per-feed state: first-seed marker + feed health. */
@@ -99,6 +101,10 @@ interface ItemDao {
 
     @Query("SELECT COUNT(*) FROM items")
     suspend fun count(): Int
+
+    /** Fills in photos for items stored before schema v2 (or before the feed added one). */
+    @Query("UPDATE items SET imageUrl = :url WHERE id = :id AND imageUrl IS NULL")
+    suspend fun setImageIfMissing(id: String, url: String)
 }
 
 @Dao
@@ -113,7 +119,12 @@ interface FeedDao {
     fun observeAll(): Flow<List<FeedState>>
 }
 
-@Database(entities = [Item::class, FeedState::class, Pruned::class], version = 1, exportSchema = true)
+@Database(
+    entities = [Item::class, FeedState::class, Pruned::class],
+    version = 2,
+    exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],   // v2: items.imageUrl
+)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun items(): ItemDao
     abstract fun feeds(): FeedDao

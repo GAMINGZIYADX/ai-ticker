@@ -7,14 +7,18 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,10 +29,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
@@ -55,164 +58,189 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import coil3.compose.AsyncImage
 import com.gamingziyadx.aiticker.core.FeedsConfig
+import com.gamingziyadx.aiticker.core.Iso
 import com.gamingziyadx.aiticker.data.Item
 import kotlinx.coroutines.delay
+import java.time.Duration
 import java.time.Instant
 
-fun companyColor(config: FeedsConfig, company: String) = Color(config.companies[company]?.color ?: 0xFFCCCCCC)
+fun companyColor(config: FeedsConfig, company: String) = Color(config.companies[company]?.color ?: 0xFF777777)
 fun companyShort(config: FeedsConfig, company: String) = config.companies[company]?.short ?: company.take(5).uppercase()
 
+/** "NEW": unread and fetched within the last 2 hours. */
+fun isFresh(item: Item, now: Instant): Boolean = !item.read && try {
+    Duration.between(Iso.parse(item.fetchedAt), now) < Duration.ofHours(2)
+} catch (e: Exception) { false }
+
+/** Small caps company label in the company's color (the "kicker" above a headline). */
 @Composable
-fun CompanyBadge(config: FeedsConfig, company: String, modifier: Modifier = Modifier) {
-    val bg = companyColor(config, company)
-    Box(
-        modifier.clip(RoundedCornerShape(6.dp)).background(bg).padding(horizontal = 6.dp, vertical = 1.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(companyShort(config, company), color = textOn(bg), fontFamily = Vt323, fontSize = 18.sp, maxLines = 1)
+fun Kicker(config: FeedsConfig, item: Item, now: Instant) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (isFresh(item, now)) {
+            Box(Modifier.clip(RoundedCornerShape(2.dp)).background(NewsRed).padding(horizontal = 5.dp, vertical = 1.dp)) {
+                Text("NEW", color = Color.White, style = MaterialTheme.typography.labelSmall)
+            }
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(item.company.uppercase(), color = labelColor(companyColor(config, item.company)),
+            style = MaterialTheme.typography.labelSmall, maxLines = 1)
     }
 }
 
-/** The hardware LCD's look: latest headline, page-flipped two lines at a time. */
 @Composable
-fun LcdCard(config: FeedsConfig, item: Item?, now: Instant, pageMillis: Long = 3500) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = LcdBlue),
-        shape = RoundedCornerShape(14.dp),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (item != null) {
-                    CompanyBadge(config, item.company)
-                    Spacer(Modifier.width(8.dp))
-                    Text("· " + relativeTime(item.publishedAt, now), color = LcdDim, fontFamily = Vt323, fontSize = 20.sp)
-                } else {
-                    Text("AI TICKER", color = LcdDim, fontFamily = Vt323, fontSize = 20.sp)
+private fun Meta(item: Item, now: Instant) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("${item.source} · ${relativeTime(item.publishedAt, now)}", style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false))
+        if (item.starred) {
+            Icon(Icons.Filled.Star, contentDescription = "Starred", tint = Color(0xFFF2A900),
+                modifier = Modifier.padding(start = 6.dp).size(14.dp))
+        }
+    }
+}
+
+/** Article photo; collapses to nothing if it can't be loaded. */
+@Composable
+fun NewsImage(url: String?, modifier: Modifier) {
+    if (url.isNullOrEmpty()) return
+    var failed by remember(url) { mutableStateOf(false) }
+    if (failed) return
+    AsyncImage(
+        model = url,
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        onError = { failed = true },
+        modifier = modifier.background(PaperAlt),
+    )
+}
+
+/** The hardware LCD, as a broadcast-style "LATEST" ticker: newest headline, one page at a time. */
+@Composable
+fun TickerStrip(item: Item?, pageMillis: Long = 3500) {
+    Row(Modifier.fillMaxWidth().background(LcdBlue).height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.background(NewsRed).height(40.dp).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
+            Text("LATEST", color = Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp, letterSpacing = 1.sp)
+        }
+        BoxWithConstraints(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            val measurer = rememberTextMeasurer()
+            val style = TextStyle(fontFamily = Vt323, fontSize = 24.sp, color = LcdText)
+            val width = constraints.maxWidth
+            val text = item?.let { "${it.company.uppercase()}: ${it.title}" } ?: "waiting for news..."
+            val pages = remember(text, width) { splitLines(text) { measurer.measure(it, style).size.width <= width } }
+            var page by remember(text, width) { mutableIntStateOf(0) }
+            LaunchedEffect(text, pages.size) {
+                while (pages.size > 1) {
+                    delay(pageMillis)
+                    page = (page + 1) % pages.size
                 }
             }
-            BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                val measurer = rememberTextMeasurer()
-                val style = TextStyle(fontFamily = Vt323, fontSize = 28.sp, color = LcdText)
-                val width = constraints.maxWidth
-                val text = item?.title ?: "waiting for news..."
-                val pages = remember(text, width) {
-                    splitLines(text) { measurer.measure(it, style).size.width <= width }.chunked(2)
-                }
-                var page by remember(text, width) { mutableIntStateOf(0) }
-                LaunchedEffect(text, pages.size) {
-                    while (pages.size > 1) {
-                        delay(pageMillis)
-                        page = (page + 1) % pages.size
-                    }
-                }
-                Column {
-                    val lines = pages.getOrElse(page) { listOf("") }
-                    Text(lines.getOrElse(0) { "" }, style = style, maxLines = 1)
-                    Text(lines.getOrElse(1) { " " }, style = style, maxLines = 1)
-                }
+            Text(pages.getOrElse(page) { "" }, style = style, maxLines = 1)
+        }
+    }
+}
+
+/** Section bar: TOP STORIES + one tab per company, red underline on the active one. */
+@Composable
+fun SectionTabs(config: FeedsConfig, companies: List<String>, selected: String?, onSelect: (String?) -> Unit) {
+    Column {
+        LazyRow(contentPadding = PaddingValues(horizontal = 8.dp)) {
+            item { SectionTab("TOP STORIES", selected == null) { onSelect(null) } }
+            items(companies, key = { it }) { c -> SectionTab(c.uppercase(), selected == c) { onSelect(if (selected == c) null else c) } }
+        }
+        HorizontalDivider(color = Rule)
+    }
+}
+
+@Composable
+private fun SectionTab(label: String, active: Boolean, onClick: () -> Unit) {
+    Column(Modifier.clickable(onClick = onClick).padding(horizontal = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(label, fontSize = 13.sp, fontWeight = if (active) FontWeight.Black else FontWeight.SemiBold,
+            letterSpacing = 0.5.sp, color = if (active) Ink else InkMuted, modifier = Modifier.padding(top = 12.dp, bottom = 9.dp))
+        Box(Modifier.height(3.dp).width(if (active) 28.dp else 0.dp).background(NewsRed))
+    }
+}
+
+/** The big lead story at the top of the feed. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun LeadStory(config: FeedsConfig, item: Item, now: Instant, onOpen: () -> Unit, onStar: () -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    Column(Modifier.fillMaxWidth().combinedClickable(onClick = onOpen, onLongClick = {
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        onStar()
+    })) {
+        NewsImage(item.imageUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Kicker(config, item, now)
+            Text(item.title, style = MaterialTheme.typography.headlineSmall, color = Ink,
+                modifier = Modifier.padding(top = 4.dp, bottom = 6.dp), maxLines = 4, overflow = TextOverflow.Ellipsis)
+            Meta(item, now)
+        }
+        HorizontalDivider(color = Rule, thickness = 6.dp)
+    }
+}
+
+/** A regular story: kicker, bold headline, meta; thumbnail on the right when there is a photo. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun StoryRow(config: FeedsConfig, item: Item, now: Instant, onOpen: () -> Unit, onStar: () -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    Column(Modifier.fillMaxWidth().combinedClickable(onClick = onOpen, onLongClick = {
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        onStar()
+    })) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f)) {
+                Kicker(config, item, now)
+                Text(
+                    item.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (item.read) InkMuted else Ink,
+                    fontWeight = if (item.read) FontWeight.Medium else FontWeight.Bold,
+                    maxLines = 3, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 3.dp, bottom = 4.dp),
+                )
+                Meta(item, now)
+            }
+            if (!item.imageUrl.isNullOrEmpty()) {
+                Spacer(Modifier.width(12.dp))
+                NewsImage(item.imageUrl, Modifier.width(108.dp).aspectRatio(4f / 3f).clip(RoundedCornerShape(4.dp)))
             }
         }
+        HorizontalDivider(color = Rule, modifier = Modifier.padding(horizontal = 16.dp))
     }
 }
 
 @Composable
 fun StatusLine(online: Boolean, syncing: Boolean, lastSyncAt: String?, lastError: String?, now: Instant) {
     val (dot, text) = when {
-        syncing -> MaterialTheme.colorScheme.primary to "Syncing…"
-        !online -> Color(0xFF8A8FA8) to "Offline · showing saved news"
-        lastError != null -> Color(0xFFE5A23C) to "Sync failed · showing saved news (pull to retry)"
-        lastSyncAt == null -> Color(0xFF8A8FA8) to "Not synced yet · pull to refresh"
-        else -> Color(0xFF4CC38A) to "Synced " + relativeTime(lastSyncAt, now)
+        syncing -> NewsRed to "Updating…"
+        !online -> Color(0xFF8A8A8A) to "Offline · showing saved news"
+        lastError != null -> Color(0xFFE08A00) to "Update failed · showing saved news (pull to retry)"
+        lastSyncAt == null -> Color(0xFF8A8A8A) to "Not updated yet · pull to refresh"
+        else -> Color(0xFF1E9E5A) to "Updated " + relativeTime(lastSyncAt, now)
     }
-    Row(Modifier.padding(horizontal = 20.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(dot))
-        Spacer(Modifier.width(8.dp))
-        Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-fun CompanyChips(config: FeedsConfig, companies: List<String>, selected: String?, onSelect: (String?) -> Unit) {
-    LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-    ) {
-        item {
-            FilterChip(selected = selected == null, onClick = { onSelect(null) }, label = { Text("All") })
-        }
-        items(companies, key = { it }) { c ->
-            val color = companyColor(config, c)
-            FilterChip(
-                selected = selected == c,
-                onClick = { onSelect(if (selected == c) null else c) },
-                label = { Text(c) },
-                leadingIcon = { Box(Modifier.size(10.dp).clip(CircleShape).background(color)) },
-                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = color, selectedLabelColor = textOn(color)),
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-fun ItemRow(config: FeedsConfig, item: Item, now: Instant, onOpen: () -> Unit, onStar: () -> Unit) {
-    val haptic = LocalHapticFeedback.current
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .combinedClickable(onClick = onOpen, onLongClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                onStar()
-            })
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Box(Modifier.width(10.dp).padding(top = 8.dp)) {
-            if (!item.read) Box(Modifier.size(7.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
-        }
-        CompanyBadge(config, item.company, Modifier.padding(top = 1.dp))
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                item.title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (item.read) FontWeight.Normal else FontWeight.SemiBold,
-                color = if (item.read) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                "${item.source} · ${relativeTime(item.publishedAt, now)}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (item.starred) {
-            Icon(Icons.Filled.Star, contentDescription = "Starred", tint = Color(0xFFFFC94D),
-                modifier = Modifier.padding(start = 8.dp).size(18.dp))
-        }
+    Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(7.dp).clip(CircleShape).background(dot))
+        Spacer(Modifier.width(6.dp))
+        Text(text, style = MaterialTheme.typography.bodySmall, color = InkMuted)
     }
 }
 
 @Composable
 private fun InfoCard(text: String, extra: String? = null, button: String, onClick: () -> Unit) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-    ) {
-        Column(Modifier.padding(14.dp)) {
-            Text(text, style = MaterialTheme.typography.bodyMedium)
-            if (extra != null) {
-                Text(extra, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 6.dp))
-            }
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
-                Button(onClick = onClick) { Text(button) }
-            }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(6.dp))
+        .background(PaperAlt).padding(14.dp)) {
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = Ink, fontWeight = FontWeight.SemiBold)
+        if (extra != null) {
+            Text(extra, style = MaterialTheme.typography.bodySmall, color = InkMuted, modifier = Modifier.padding(top = 6.dp))
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
+            Button(onClick = onClick, shape = RoundedCornerShape(4.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Color.White)) { Text(button) }
         }
     }
 }
@@ -258,7 +286,7 @@ fun BatteryCard() {
 @Composable
 fun EmptyState(text: String) {
     Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = InkMuted)
     }
 }
 
