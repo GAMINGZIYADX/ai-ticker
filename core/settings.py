@@ -33,6 +33,9 @@ DEFAULTS: dict = {
         "phone": "LCD Studio {phone_bat}/{phone_chg}: the Android app publishes its battery to ntfy_topic "
                  "(on the ntfy server above, independent of ntfy.enabled); polled every poll_seconds; "
                  "older than stale_minutes shows as --%.",
+        "rates": "LCD Studio currencies ({USD>EUR}, {BTC>USD}): rates from url ({base} = the currency converted from), "
+                 "fetched every poll_seconds for each currency on screen, stopped after idle_minutes off screen; "
+                 "older than stale_minutes shows as --.",
         "catchup": "After startup, if at least min_items arrived while the PC was off, the LCD shows lcd_text once, then the newest lcd_max_items of them.",
         "muted_companies": "Companies hidden from the widget and the LCD and never pushed (right-click the widget > Mute company).",
         "feeds_path": "Empty = feeds.json from the repo (or the copy bundled in AI Ticker.exe).",
@@ -74,6 +77,12 @@ DEFAULTS: dict = {
         "ntfy_topic": "ai-news-xxxxxxxx-phone",   # must match the Android app (BatteryReporter.DEFAULT_TOPIC)
         "poll_seconds": 30,
         "stale_minutes": 360,
+    },
+    "rates": {
+        "url": "https://api.coinbase.com/v2/exchange-rates?currency={base}",   # free, no key
+        "poll_seconds": 60,
+        "idle_minutes": 5,
+        "stale_minutes": 30,
     },
     "catchup": {
         "min_items": 2,

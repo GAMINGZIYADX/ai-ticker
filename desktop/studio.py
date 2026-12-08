@@ -344,6 +344,142 @@ class GlyphDialog(QDialog):
                         list(self.grid_b.rows) if self.animate.isChecked() else None)
 
 
+CURRENCIES = ("USD", "EUR", "GBP", "MAD", "JPY", "CHF", "CAD", "AUD", "CNY", "INR", "AED", "SAR",
+              "TRY", "BRL", "BTC", "ETH", "SOL")
+
+
+def _amount_text(amount: float) -> str:
+    return f"{amount:.8f}".rstrip("0").rstrip(".")
+
+
+def _rate_text(value: float) -> str:
+    if value >= 100:
+        return f"{value:,.2f}"
+    return f"{value:.4f}" if value >= 0.01 else f"{value:.6g}"
+
+
+class CurrencyDialog(QDialog):
+    """Pick a conversion (an amount of one currency in another) and see it live before inserting."""
+
+    last = (1.0, "USD", "EUR")   # what the dialog opened with last time
+
+    def __init__(self, live, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Currency converter")
+        self.live = live
+        amount, base, quote = CurrencyDialog.last
+        self.typed = {base, quote}   # codes typed in full (Enter/Tab): half-typed ones are not looked up
+        self.closed = False
+        self.amount = QLineEdit(_amount_text(amount))
+        self.amount.setValidator(QRegularExpressionValidator(QRegularExpression(r"\d{1,7}(\.\d{1,8})?"), self))
+        self.base, self.quote = self._picker(base), self._picker(quote)
+        swap = QToolButton(text="⇄")
+        swap.setToolTip("Swap the two currencies")
+        swap.clicked.connect(self._swap)
+        self.result = QLabel()
+        font = self.result.font()
+        font.setPointSizeF(font.pointSizeF() * 1.5)
+        self.result.setFont(font)
+        self.result.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.note = QLabel()
+        self.note.setWordWrap(True)
+        self.note.setStyleSheet("color: gray;")
+
+        pair = QHBoxLayout()
+        pair.addWidget(self.base, 1)
+        pair.addWidget(swap)
+        pair.addWidget(self.quote, 1)
+        form = QFormLayout()
+        form.addRow("Amount", self.amount)
+        form.addRow("From / to", pair)
+        self.buttons = QDialogButtonBox(QDialogButtonBox.Cancel)
+        self.insert_button = self.buttons.addButton("Insert", QDialogButtonBox.AcceptRole)
+        self.buttons.accepted.connect(self.accept)
+        self.buttons.rejected.connect(self.reject)
+        layout = QVBoxLayout(self)
+        layout.addLayout(form)
+        layout.addWidget(self.result)
+        layout.addWidget(self.note)
+        layout.addWidget(self.buttons)
+        self.setMinimumWidth(380)
+
+        self.amount.textEdited.connect(self._refresh)
+        for picker in (self.base, self.quote):
+            picker.currentTextChanged.connect(self._refresh)
+        self.timer = QTimer(self, interval=500, timeout=self._refresh)
+        self.timer.start()
+        self._refresh()
+
+    def _picker(self, code: str) -> QComboBox:
+        box = QComboBox()
+        box.setEditable(True)
+        box.setInsertPolicy(QComboBox.NoInsert)
+        box.addItems(CURRENCIES)
+        box.lineEdit().setValidator(QRegularExpressionValidator(QRegularExpression("[A-Za-z][A-Za-z0-9]{1,5}"), box))
+        box.setCurrentText(code)
+        box.setToolTip("A currency or coin code, like USD, EUR, MAD or BTC (type any other, then Tab)")
+        box.lineEdit().editingFinished.connect(lambda: self._typed(box.currentText()))
+        return box
+
+    def _typed(self, code: str) -> None:
+        self.typed.add(code.upper())
+        self._refresh()
+
+    def _finished(self, code: str) -> bool:
+        return code in CURRENCIES or code in self.typed
+
+    def _swap(self) -> None:
+        base, quote = self.base.currentText(), self.quote.currentText()
+        self.base.setCurrentText(quote)
+        self.quote.setCurrentText(base)
+
+    def choice(self) -> tuple[float, str, str] | None:
+        try:
+            amount = float(self.amount.text())
+        except ValueError:
+            return None
+        fx = st.parse_fx(st.fx_key(amount, self.base.currentText(), self.quote.currentText()))
+        return fx if fx and amount > 0 else None
+
+    def text(self) -> str:
+        """What goes in the row: 1USD={USD>EUR}EUR shows as 1USD=0.9203EUR."""
+        amount, base, quote = self.choice()
+        return f"{_amount_text(amount)}{base}={{{st.fx_key(amount, base, quote)}}}{quote}"
+
+    def _refresh(self, *_args) -> None:
+        if self.closed:   # a picker losing focus as the dialog goes away
+            return
+        choice = self.choice()
+        self.insert_button.setEnabled(choice is not None)
+        if choice is None:
+            self.result.setText("Type an amount and two currency codes.")
+            self.note.setText("")
+            return
+        amount, base, quote = choice
+        if not (self._finished(base) and self._finished(quote)):
+            self.result.setText(f"{_amount_text(amount)} {base} = … {quote}")
+            self.note.setText("Finish the currency code, then press Tab.")
+            return
+        value = self.live.convert(amount, base, quote)
+        if value is None:
+            self.result.setText(f"{_amount_text(amount)} {base} = … {quote}")
+            known = self.live.fx.get(base)
+            self.note.setText(f"There is no rate for {quote}: check the code." if known and quote not in known[0]
+                              else self.live.rates_problem(base) or "Getting the rate…")
+        else:
+            self.result.setText(f"{_amount_text(amount)} {base} = {_rate_text(value)} {quote}")
+            self.note.setText(f"Inserts {self.text()}, {st.cell_count(self.text(), [])} cells on the LCD. "
+                              f"{self.live.rates_status(base)} Rates from Coinbase.")
+
+    def done(self, result: int) -> None:
+        self.closed = True
+        self.timer.stop()
+        choice = self.choice()
+        if result and choice:
+            CurrencyDialog.last = choice
+        super().done(result)
+
+
 # ----------------------------------------------------------------- window
 class StudioWindow(QWidget):
     def __init__(self, settings, engine):
@@ -474,11 +610,23 @@ class StudioWindow(QWidget):
             button.clicked.connect(lambda _checked=False, t=token, i=icon: self._insert_live(t, i))
             self.live_buttons[token] = button
             live_row.addWidget(button)
+        bitcoin = QPushButton("Bitcoin")
+        bitcoin.setFocusPolicy(Qt.NoFocus)
+        bitcoin.setToolTip("Insert the bitcoin price in dollars with the bitcoin icon: {btc} ${BTC>USD}. "
+                           "Currency… gives it in other currencies.")
+        bitcoin.clicked.connect(self._insert_bitcoin)
+        currency = QPushButton("Currency…")
+        currency.setFocusPolicy(Qt.NoFocus)
+        currency.clicked.connect(self._insert_currency)
+        self.live_buttons["btc"], self.live_buttons["fx"] = bitcoin, currency
+        live_row.addWidget(bitcoin)
+        live_row.addWidget(currency)
         live_row.addStretch(1)
         text_form.addWidget(QLabel("Live data"), 5, 0)
         text_form.addLayout(live_row, 5, 1, 1, 2)
         tokens = QLabel("Click an icon to insert it, double-click to redraw it. Speeds: 12.3M means "
-                        "12.3 Mbps. The phone sends its battery about every 15 minutes.")
+                        "12.3 Mbps. The phone sends its battery about every 15 minutes. Prices and "
+                        "exchange rates refresh every minute.")
         tokens.setWordWrap(True)
         tokens.setStyleSheet("color: gray;")
         text_form.addWidget(tokens, 6, 1, 1, 2)
@@ -664,6 +812,17 @@ class StudioWindow(QWidget):
         else:
             self._insert("{" + token + "}")
 
+    def _insert_bitcoin(self) -> None:
+        price = "${BTC>USD}"
+        self._insert("{btc} " + price if st.ensure_icon(self.current, "btc") is not None else "BTC" + price)
+
+    def _insert_currency(self) -> None:
+        """The converter: an amount of one currency in another, as 1USD={USD>EUR}EUR."""
+        dialog = CurrencyDialog(self.engine.live, self)
+        if dialog.exec() and dialog.choice():
+            self._insert(dialog.text())
+        dialog.deleteLater()
+
     def _edit_glyph(self, slot: int) -> None:
         glyph = self.current.glyphs[slot]
         taken = {g.name for i, g in enumerate(self.current.glyphs) if i != slot}
@@ -736,6 +895,10 @@ class StudioWindow(QWidget):
         phone = f"Insert {{phone_bat}}. {self.engine.live.phone_status()}"
         if self.live_buttons["phone_bat"].toolTip() != phone:
             self.live_buttons["phone_bat"].setToolTip(phone)
+        rates = ("Convert an amount from one currency to another, live: 1USD=0.9203EUR. "
+                 "Bitcoin and other coins work too. " + self.engine.live.rates_status())
+        if self.live_buttons["fx"].toolTip() != rates:
+            self.live_buttons["fx"].setToolTip(rates)
 
     def showEvent(self, e) -> None:
         self._last_tick = time.monotonic()

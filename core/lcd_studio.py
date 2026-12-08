@@ -5,7 +5,8 @@ Pure Python (no Qt, no serial). A Design is rendered to a Frame for any point in
 time, so the window's preview and the real LCD (fed by core.lcd.LcdWorker from the
 same Player) always show the same thing, and every effect is unit-testable.
 
-Text tokens: {heart} (an icon by name), {1}..{8} (icon by slot), {time}, {date}.
+Text tokens: {heart} (an icon by name), {1}..{8} (icon by slot), {time}, {date},
+live values (LIVE_TOKENS) and currencies ({USD>EUR}, {100USD>EUR}, {BTC>USD}).
 """
 
 from __future__ import annotations
@@ -126,6 +127,7 @@ PRESETS: list[Glyph] = [
     _g("bar3", "1C1C1C1C1C1C1C1C"),
     _g("bar4", "1E1E1E1E1E1E1E1E"),
     _g("bolt", "03060C1F060C1800"),   # lightning: {phone_bat} uses it while the phone charges
+    _g("btc", "0A1E090E09091E0A"),    # the bitcoin sign
 ]
 PRESET_BY_NAME = {g.name: g for g in PRESETS}
 DEFAULT_SLOTS = ("heart", "smile", "note", "star", "pacman", "ghost", "bell", "check")
@@ -175,7 +177,7 @@ class Design:
 
 
 # ------------------------------------------------------------ text -> cells
-TOKEN = re.compile(r"\{([A-Za-z0-9_-]{1,12})\}")
+TOKEN = re.compile(r"\{([A-Za-z0-9_.>-]{1,20})\}")
 
 
 def _char_codes(text: str) -> list[int]:
@@ -204,8 +206,30 @@ LIVE_TOKENS = {
 }
 RESERVED_NAMES = {"time", "date", *LIVE_TOKENS}   # icons can't take these names
 
+# Currencies (core/live.py, rates from Coinbase): {USD>EUR} is one dollar in euros,
+# {100USD>EUR} a hundred, {BTC>USD} the bitcoin price. Codes as Coinbase spells them.
+FX = re.compile(r"(\d{1,7}(?:\.\d{1,8})?)?([A-Za-z][A-Za-z0-9]{1,5})>([A-Za-z][A-Za-z0-9]{1,5})")
+FX_CELLS = 6           # 0.9203, 10.167, 47,441, 7.63M
+FX_UNKNOWN = "--"
+
+
+def parse_fx(key: str) -> tuple[float, str, str] | None:
+    """'100usd>eur' -> (100.0, 'USD', 'EUR'); None if it is not a currency token."""
+    m = FX.fullmatch(key)
+    if not m:
+        return None
+    return float(m.group(1) or 1), m.group(2).upper(), m.group(3).upper()
+
+
+def fx_key(amount: float, base: str, quote: str) -> str:
+    """The token text for a conversion: (1, 'USD', 'EUR') -> 'USD>EUR', (100, ...) -> '100USD>EUR'."""
+    amount_text = "" if amount == 1 else f"{amount:.8f}".rstrip("0").rstrip(".")
+    return f"{amount_text}{base.upper()}>{quote.upper()}"
+
 
 def _sample_data(key: str) -> str | None:
+    if parse_fx(key):
+        return "47,441"
     return LIVE_TOKENS[key][1] if key in LIVE_TOKENS else None
 
 
@@ -241,6 +265,10 @@ def _token(name: str, glyphs: list[Glyph], now: datetime | None, data, bolt: int
         codes = codes[-width:] if align == "right" else codes[:width]
         pad = [SPACE] * (width - len(codes))
         return pad + codes if align == "right" else codes + pad
+    fx = parse_fx(key)
+    if fx:
+        value = (data(fx_key(*fx)) if data else None) or FX_UNKNOWN
+        return _char_codes(value[:FX_CELLS].ljust(FX_CELLS))
     for i, g in enumerate(glyphs[:SLOTS]):
         if g.name == key:
             return [GLYPH_BASE + i]
@@ -280,7 +308,7 @@ def bolt_slot(design: "Design") -> int | None:
 TOKEN_PHONE_BAT = re.compile(r"\{phone_bat\}", re.IGNORECASE)
 
 
-LIVE_ICONS = ("battery", "down", "up", "bolt")   # labels of live values: never given away
+LIVE_ICONS = ("battery", "down", "up", "bolt", "btc")   # labels of live values: never given away
 
 
 def ensure_icon(design: "Design", name: str) -> int | None:
@@ -520,6 +548,9 @@ def default_designs() -> list[Design]:
                align="center", enter="appear", then="stay", speed=5,
                glyphs=[Glyph("battery", list(PRESET_BY_NAME["battery"].a)),   # still: the bolt says charging
                        *_preset_glyphs("bolt", "down", "up", "smile", "note", "star", "check")]),
+        Design("Money", "{btc} ${BTC>USD}", "1USD={USD>EUR}EUR", align="center", enter="decode",
+               then="stay", speed=6,
+               glyphs=_preset_glyphs("btc", "up", "down", "heart", "smile", "note", "star", "check")),
     ]
 
 

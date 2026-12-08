@@ -191,6 +191,22 @@ class Render(unittest.TestCase):
         self.assertEqual(f.row(0)[:6], b"\x12+5%  ")
         self.assertEqual(f.glyphs[2], (1,) * 8)
 
+    def test_currency_tokens(self):
+        """{USD>EUR}: 1 dollar in euros, {100usd>eur}: 100 dollars; 6 cells, '--' while unknown."""
+        asked = []
+
+        def data(key):
+            asked.append(key)
+            return {"USD>EUR": "0.9203", "100USD>EUR": "92.026"}.get(key)
+
+        f = st.render(design(row1="1USD={USD>EUR}EUR", row2="{100usd>eur}|{BTC>USD}|"), 0, data=data)
+        self.assertEqual(text(f, 0), "1USD=0.9203EUR  ")
+        self.assertEqual(text(f, 1), "92.026|--    |  ")
+        self.assertEqual(set(asked), {"USD>EUR", "100USD>EUR", "BTC>USD"})
+        self.assertEqual(st.parse_fx("0.5btc>usd"), (0.5, "BTC", "USD"))
+        self.assertEqual(st.cell_count("{0.5BTC>USD}", st.default_glyphs()), 6)
+        self.assertEqual(text(st.render(design(row1="{U>EUR}"), 0), 0).strip(), "{U>EUR}")   # not a currency
+
     def test_ensure_icon_takes_an_unused_slot(self):
         d = design(row1="{heart} {phone_bat}", row2="{8}")            # slots 1 and 8 are in the text
         self.assertEqual(st.ensure_icon(d, "battery"), 6)             # the last free one
@@ -220,9 +236,18 @@ class Render(unittest.TestCase):
             old = [d.to_json() for d in st.default_designs() if d.name in ("Hello", "Love note")]
             path.write_text(json.dumps({"current": "Hello", "designs": old}), encoding="utf-8")
             names = [d.name for d in st.load_designs(path)]
-            self.assertEqual(names, ["Hello", "Love note", "Phone & PC"])   # Chomp stays deleted
+            self.assertEqual(names, ["Hello", "Love note", "Phone & PC", "Money"])   # Chomp stays deleted
             st.save_designs(path, [d for d in st.load_designs(path) if d.name != "Phone & PC"])
-            self.assertEqual([d.name for d in st.load_designs(path)], ["Hello", "Love note"])
+            self.assertEqual([d.name for d in st.load_designs(path)], ["Hello", "Love note", "Money"])
+
+    def test_money_design(self):
+        money = next(d for d in st.default_designs() if d.name == "Money")
+        f = st.render(money, 10_000, data={"BTC>USD": "47,441", "USD>EUR": "0.9203"}.get)
+        btc = st.GLYPH_BASE + [g.name for g in money.glyphs].index("btc")
+        self.assertIn(bytes([btc]) + b" $47,441", f.row(0))
+        self.assertIn(b"1USD=0.9203EUR", f.row(1))
+        mine = design(row1="{heart}")
+        self.assertEqual(mine.glyphs[st.ensure_icon(mine, "btc")].a, st.PRESET_BY_NAME["btc"].a)
 
     def test_saved_phone_design_drops_the_old_chg(self):
         with TemporaryDirectory() as tmp:
