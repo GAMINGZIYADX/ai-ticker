@@ -282,3 +282,7 @@ testdata/       saved feed responses and test vectors used by both sides
   SIL Open Font License (`desktop/assets/VT323-OFL.txt`).
 - [hd44780](https://github.com/duinoWitchery/hd44780) Arduino library by Bill Perry.
 - Exchange rates from Coinbase's public API; phone relay by [ntfy.sh](https://ntfy.sh).
+
+## License
+
+MIT, see [LICENSE](LICENSE). The VT323 font keeps its own license (SIL OFL).
