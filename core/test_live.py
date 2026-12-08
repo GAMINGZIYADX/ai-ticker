@@ -129,7 +129,7 @@ class Currency(unittest.TestCase):
         self.assertEqual(live.parse_rates({"result": "success", "rates": {"EUR": 0.92}}), {"EUR": 0.92})
         self.assertEqual(live.parse_rates({"errors": [{"id": "not_found"}]}), {})
 
-    def test_each_currency_shown_is_fetched_then_refreshed_every_minute(self):
+    def test_each_currency_shown_is_fetched_then_refreshed_every_30_seconds(self):
         t, wall, asked = [0.0], [5_000.0], []
         tables = {"USD": live.parse_rates(COINBASE_USD), "BTC": {"USD": 47441.24, "EUR": 43686.0}}
 
@@ -151,15 +151,15 @@ class Currency(unittest.TestCase):
         self.assertEqual(asked, ["USD", "BTC"])              # a new currency: fetched right away
         self.assertEqual(data.get("BTC>USD"), "47,441")
         self.assertEqual(data.convert(0.5, "btc", "eur"), 21843.0)
-        t[0] = 30.0
+        t[0] = 15.0
         data.poll_rates()
-        self.assertEqual(len(asked), 2)                      # not again before poll_seconds (60)
-        t[0] = 61.0
+        self.assertEqual(len(asked), 2)                      # not again before poll_seconds (30)
+        t[0] = 31.0
         data.poll_rates()
         self.assertEqual(sorted(asked[2:]), ["BTC", "USD"])
         wall[0] += 31 * 60                                   # no fresh rates for stale_minutes (30)
         self.assertIsNone(data.get("USD>EUR"))
-        t[0] = 61.0 + 6 * 60                                 # nothing showed them for idle_minutes (5)
+        t[0] = 31.0 + 6 * 60                                 # nothing showed them for idle_minutes (5)
         data.poll_rates()
         self.assertEqual(len(asked), 4)
 

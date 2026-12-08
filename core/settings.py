@@ -80,7 +80,7 @@ DEFAULTS: dict = {
     },
     "rates": {
         "url": "https://api.coinbase.com/v2/exchange-rates?currency={base}",   # free, no key
-        "poll_seconds": 60,
+        "poll_seconds": 30,
         "idle_minutes": 5,
         "stale_minutes": 30,
     },

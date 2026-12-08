@@ -210,7 +210,7 @@ class LiveData:
             base = base.upper()
             bases, known = [base], [fx[base]] if base in fx else []
         else:
-            recent = self._monotonic() - float(self.rates_settings.get("poll_seconds", 60))
+            recent = self._monotonic() - float(self.rates_settings.get("poll_seconds", 30))
             bases = [b for b, shown in sorted(dict(self._fx_shown).items()) if shown >= recent]
             known = list(fx.values())
         for b in bases:
@@ -325,7 +325,7 @@ class LiveData:
     def poll_rates(self) -> None:
         """Fetch the rates of each currency shown lately whose last try is poll_seconds old."""
         now = self._monotonic()
-        poll = float(self.rates_settings.get("poll_seconds", 60))
+        poll = float(self.rates_settings.get("poll_seconds", 30))
         idle = float(self.rates_settings.get("idle_minutes", 5)) * 60
         for base, shown in sorted(dict(self._fx_shown).items()):
             tried = self._fx_tried.get(base)

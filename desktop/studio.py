@@ -626,7 +626,7 @@ class StudioWindow(QWidget):
         text_form.addLayout(live_row, 5, 1, 1, 2)
         tokens = QLabel("Click an icon to insert it, double-click to redraw it. Speeds: 12.3M means "
                         "12.3 Mbps. The phone sends its battery about every 15 minutes. Prices and "
-                        "exchange rates refresh every minute.")
+                        "exchange rates refresh every 30 seconds.")
         tokens.setWordWrap(True)
         tokens.setStyleSheet("color: gray;")
         text_form.addWidget(tokens, 6, 1, 1, 2)
