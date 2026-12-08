@@ -72,7 +72,7 @@ DEFAULTS: dict = {
     },
     "phone": {
         "ntfy_topic": "ai-news-xxxxxxxx-phone",   # must match the Android app (BatteryReporter.DEFAULT_TOPIC)
-        "poll_seconds": 90,
+        "poll_seconds": 30,
         "stale_minutes": 360,
     },
     "catchup": {

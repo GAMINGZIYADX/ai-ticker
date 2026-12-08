@@ -4,6 +4,7 @@ import android.app.Application
 import com.gamingziyadx.aiticker.core.FeedsConfig
 import com.gamingziyadx.aiticker.data.AppDatabase
 import com.gamingziyadx.aiticker.data.AppSettings
+import com.gamingziyadx.aiticker.data.BatteryReporter
 import com.gamingziyadx.aiticker.data.SettingsRepository
 import com.gamingziyadx.aiticker.data.SyncEngine
 import com.gamingziyadx.aiticker.notify.Notifier
@@ -40,6 +41,7 @@ class AiTickerApp : Application() {
         notifier = Notifier(this)
         sync = SyncEngine(this, db, settings, notifier, ::config)
         notifier.createChannels(baseConfig)
+        BatteryReporter.watchCharger(this, scope, { sync.http }, settings)
 
         // (Re)schedule the background sync whenever its settings change (UPDATE keeps the timer if unchanged).
         scope.launch {

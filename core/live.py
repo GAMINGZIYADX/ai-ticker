@@ -204,5 +204,5 @@ class LiveData:
                 if not self.phone_error:
                     log.warning("phone battery: cannot reach ntfy (%s); retrying", e)
                 self.phone_error = f"Cannot reach ntfy: {e}"
-            if self.stop.wait(float(self.phone_settings.get("poll_seconds", 90))):
+            if self.stop.wait(float(self.phone_settings.get("poll_seconds", 30))):
                 return
