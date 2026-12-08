@@ -28,7 +28,8 @@ DEFAULTS: dict = {
         "db_path / log_dir": "Empty = default (%APPDATA%\\AITicker\\news.db, core\\logs when run from source).",
         "fetch": "workers = feeds fetched in parallel; timeout_seconds = per HTTP request; deadline_seconds = hard limit per feed.",
         "ntfy": "Phone push via ntfy.sh. Will default to off once the Android app handles notifications.",
-        "lcd": "port empty = auto-detect the Uno (CH340). Page/countdown timings are sent to the Uno when it connects.",
+        "lcd": "port empty = auto-detect the Uno (CH340). Page/countdown timings are sent to the Uno when it connects. "
+               "studio_min_step_ms = fastest LCD Studio animation step (blue LCDs smear when text moves faster).",
         "catchup": "After startup, if at least min_items arrived while the PC was off, the LCD shows lcd_text once, then the newest lcd_max_items of them.",
         "muted_companies": "Companies hidden from the widget and the LCD and never pushed (right-click the widget > Mute company).",
         "feeds_path": "Empty = feeds.json from the repo (or the copy bundled in AI Ticker.exe).",
@@ -64,6 +65,7 @@ DEFAULTS: dict = {
         "end_pause_ms": 2000,
         "countdown_from": 3,
         "countdown_step_ms": 1000,
+        "studio_min_step_ms": 100,
     },
     "catchup": {
         "min_items": 2,
@@ -161,6 +163,11 @@ def feeds_path(s: Section) -> Path:
 
 def db_path(s: Section) -> Path:
     return Path(s.db_path) if s.db_path else APP_DIR / "news.db"
+
+
+def studio_path() -> Path:
+    """Saved LCD Studio designs."""
+    return APP_DIR / "lcd_studio.json"
 
 
 def log_dir(s: Section) -> Path:

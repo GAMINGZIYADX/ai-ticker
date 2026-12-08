@@ -62,6 +62,17 @@ class Engine:
             t.join(timeout)
         self._lock.release()
 
+    def studio_worker(self) -> lcd.LcdWorker:
+        """The LCD worker for the LCD Studio. When the LCD is off in the settings, one is
+        started now that drives the LCD for the studio only (no headlines)."""
+        if self.lcd_worker is None:
+            self.lcd_worker = lcd.LcdWorker(self.s.lcd, self.db_path, self.stop_event, self.lcd_slot,
+                                            self.is_muted, news=False)
+            thread = threading.Thread(target=self.lcd_worker.run, name="lcd", daemon=True)
+            self._threads.append(thread)
+            thread.start()
+        return self.lcd_worker
+
     def request_poll(self) -> None:
         """Poll now instead of waiting for the next interval."""
         self.poll_requested.set()

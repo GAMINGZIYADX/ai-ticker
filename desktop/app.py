@@ -17,6 +17,7 @@ from . import autostart
 from .common import Companies, app_icon
 from .history import HistoryWindow
 from .settings_dialog import SettingsDialog
+from .studio import StudioWindow
 from .widget import TickerWidget
 
 log = logging.getLogger("ticker.desktop")
@@ -30,6 +31,7 @@ class TickerApp:
         self.companies = Companies(config)
         self.widget = TickerWidget(settings, self.companies, engine.db_path)
         self.history = HistoryWindow(settings, self.companies, engine.db_path)
+        self.studio: StudioWindow | None = None   # created the first time it is opened
         self.tray = QSystemTrayIcon(app_icon())
 
         menu = QMenu()
@@ -38,6 +40,7 @@ class TickerApp:
         menu.addAction("Check feeds now", engine.request_poll)
         menu.addSeparator()
         menu.addAction("History…", self.show_history)
+        menu.addAction("LCD Studio…", self.show_studio)
         menu.addAction("Settings…", self.show_settings)
         menu.addSeparator()
         menu.addAction("Quit", self.quit)
@@ -49,6 +52,7 @@ class TickerApp:
         self.widget.unread_changed.connect(self._unread_changed)
         self.widget.paused_changed.connect(lambda p: self.pause_action.setText("Resume" if p else "Pause"))
         self.widget.history_requested.connect(self.show_history)
+        self.widget.studio_requested.connect(self.show_studio)
         self.widget.settings_requested.connect(self.show_settings)
         self.widget.quit_requested.connect(self.quit)
         self.history.changed.connect(self.widget.refresh)
@@ -79,6 +83,13 @@ class TickerApp:
         self.history.show()
         self.history.raise_()
         self.history.activateWindow()
+
+    def show_studio(self) -> None:
+        if self.studio is None:
+            self.studio = StudioWindow(self.s, self.engine)
+        self.studio.show()
+        self.studio.raise_()
+        self.studio.activateWindow()
 
     def show_settings(self) -> None:
         dialog = SettingsDialog(self.s, self.engine)

@@ -24,6 +24,7 @@ class TickerWidget(QWidget):
     unread_changed = Signal(int)
     paused_changed = Signal(bool)
     history_requested = Signal()
+    studio_requested = Signal()
     settings_requested = Signal()
     quit_requested = Signal()
 
@@ -285,6 +286,7 @@ class TickerWidget(QWidget):
             mute_menu.addAction(action)
         menu.addSeparator()
         menu.addAction("History…", self.history_requested.emit)
+        menu.addAction("LCD Studio…", self.studio_requested.emit)
         menu.addAction("Settings…", self.settings_requested.emit)
         menu.addSeparator()
         menu.addAction("Quit", self.quit_requested.emit)

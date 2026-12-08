@@ -9,6 +9,13 @@
 //               "OK"       after each M/S command, "PONG" after P
 //               "DONE"     after a message's last page + pause + "Next in 3-2-1"
 //
+// LCD Studio (the PC app's designer streams its animation frame by frame):
+//   PC -> Uno   "F<32 bytes>"   raw frame, row 0 then row 1. Bytes 0x10-0x17 show
+//                               custom glyph 0-7, 0x20-0xFF the LCD's ROM characters.
+//               "G<n><16 hex>"  custom glyph n (0-7): 8 rows, 2 hex digits each (5 low bits)
+//               "B0" / "B1"     backlight off / on
+//   Uno -> PC   "OK" after each. F/G/B pause the news pages until the next "M".
+//
 // The message is word-wrapped across both rows and shown one 2-line "page" at
 // a time, each held for a time based on how much text it holds. Nothing
 // slides, so the slow pixel response of blue LCDs doesn't smear it.
@@ -52,6 +59,11 @@ uint8_t pageEnd = 0;            // index just past the last char on screen
 unsigned long phaseAt = 0;      // millis() when the current page/phase started
 unsigned long holdMs = 0;       // how long the current page/phase lasts
 uint8_t count = 0;              // countdown digit on screen
+
+// LCD Studio: while `studio` is set the news pages are paused and the PC draws.
+bool studio = false;
+uint8_t shown[32];              // what studio mode last wrote to each cell
+bool shownValid = false;
 
 // Writes a full 16-char row (padded with spaces): never lcd.clear(), so no flicker.
 void drawRow(uint8_t row, const char *src, uint8_t len) {
@@ -105,6 +117,51 @@ void drawCountdown(uint8_t n) {
   drawRow(1, "", 0);
 }
 
+// LCD Studio frame: writes only the cells that changed since the last frame.
+void drawFrame(const uint8_t *cells, uint8_t len) {
+  for (uint8_t row = 0; row < 2; row++) {
+    bool inRun = false;  // the LCD's address counter already points at this cell
+    for (uint8_t col = 0; col < 16; col++) {
+      uint8_t i = row * 16 + col;
+      uint8_t c = (i < len) ? cells[i] : ' ';
+      if (c >= 0x10 && c <= 0x17) c -= 0x10;  // custom glyph 0-7
+      else if (c < 0x20) c = ' ';
+      if (shownValid && shown[i] == c) {
+        inRun = false;
+        continue;
+      }
+      if (!inRun) {
+        lcd.setCursor(col, row);  // also leaves CGRAM after a createChar()
+        inRun = true;
+      }
+      lcd.write(c);
+      shown[i] = c;
+    }
+  }
+  shownValid = true;
+}
+
+int8_t hexNibble(char c) {
+  if (c >= '0' && c <= '9') return c - '0';
+  if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+  if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+  return -1;
+}
+
+// "G3" + 16 hex digits: false (no OK) if malformed.
+bool defineGlyph(const char *arg, uint8_t argLen) {
+  if (argLen != 17 || arg[0] < '0' || arg[0] > '7') return false;
+  uint8_t rows[8];
+  for (uint8_t r = 0; r < 8; r++) {
+    int8_t hi = hexNibble(arg[1 + 2 * r]);
+    int8_t lo = hexNibble(arg[2 + 2 * r]);
+    if (hi < 0 || lo < 0) return false;
+    rows[r] = ((hi << 4) | lo) & 0x1F;
+  }
+  lcd.createChar(arg[0] - '0', rows);
+  return true;
+}
+
 void handleLine() {
   rx[rxLen] = '\0';
   if (rxLen == 0) return;
@@ -112,7 +169,26 @@ void handleLine() {
   const char *arg = rx + 1;
   uint8_t argLen = rxLen - 1;
 
+  if (cmd == 'F' || cmd == 'G' || cmd == 'B') {
+    if (cmd == 'F') {
+      drawFrame((const uint8_t *)arg, argLen);
+    } else if (cmd == 'G') {
+      if (!defineGlyph(arg, argLen)) return;
+    } else {
+      if (arg[0] == '0') lcd.noBacklight();
+      else lcd.backlight();
+    }
+    studio = true;
+    Serial.println(F("OK"));
+    return;
+  }
+
   if (cmd == 'M') {
+    if (studio) {  // back to the news from the LCD Studio
+      studio = false;
+      shownValid = false;
+      lcd.backlight();
+    }
     if (argLen > MAX_MSG) argLen = MAX_MSG;
     memcpy(msg, arg, argLen);
     msg[argLen] = '\0';
@@ -194,5 +270,5 @@ void setup() {
 
 void loop() {
   readSerial();
-  updatePages();
+  if (!studio) updatePages();
 }
